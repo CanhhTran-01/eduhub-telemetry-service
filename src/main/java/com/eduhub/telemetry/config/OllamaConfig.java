@@ -28,9 +28,5 @@ public class OllamaConfig {
 
     @ConfigurationProperties(prefix = "ollama")
     public record OllamaProperties(
-            String baseUrl,
-            String defaultModel,
-            boolean thinkDefault,
-            int timeoutSeconds,
-            int sseTimeoutSeconds) {}
+            String baseUrl, String defaultModel, boolean thinkDefault, int timeoutSeconds, int sseTimeoutSeconds) {}
 }

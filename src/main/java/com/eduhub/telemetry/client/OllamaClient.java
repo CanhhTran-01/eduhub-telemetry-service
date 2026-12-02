@@ -19,9 +19,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -66,20 +66,18 @@ public class OllamaClient {
 
     public List<String> listModels() {
         try {
-            return ollamaRestClient.get()
-                    .uri("/api/tags")
-                    .exchange((request, response) -> {
-                        if (response.getStatusCode().isError()) throw new AppException(ErrorCode.OLLAMA_ERROR);
-                        Tags tags = jsonMapper.readValue(response.getBody(), Tags.class);
-                        if (tags == null || tags.models() == null) {
-                            throw new AppException(ErrorCode.OLLAMA_ERROR, "Invalid model list from Ollama");
-                        }
-                        return tags.models().stream()
-                                .map(ModelInfo::name)
-                                .filter(name -> name != null && !name.isBlank())
-                                .distinct()
-                                .toList();
-                    });
+            return ollamaRestClient.get().uri("/api/tags").exchange((request, response) -> {
+                if (response.getStatusCode().isError()) throw new AppException(ErrorCode.OLLAMA_ERROR);
+                Tags tags = jsonMapper.readValue(response.getBody(), Tags.class);
+                if (tags == null || tags.models() == null) {
+                    throw new AppException(ErrorCode.OLLAMA_ERROR, "Invalid model list from Ollama");
+                }
+                return tags.models().stream()
+                        .map(ModelInfo::name)
+                        .filter(name -> name != null && !name.isBlank())
+                        .distinct()
+                        .toList();
+            });
         } catch (ResourceAccessException e) {
             throw translate(e);
         } catch (RestClientException | JacksonException e) {
