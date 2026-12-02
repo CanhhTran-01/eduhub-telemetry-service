@@ -1,0 +1,93 @@
+/*
+Các hàm fetch dùng chung: tập trung xử lý ApiResponse và SSE tại một nơi.
+Sử dụng JavaScript thuần, không cần thư viện phụ thuộc.
+*/
+(function (global) {
+    'use strict';
+
+    class ApiError extends Error {
+        constructor(body) {
+            super((body && body.message) || 'Request failed');
+            this.name = 'ApiError';
+            this.code = (body && body.code) || 'E009';
+            this.status = (body && body.status) || 0;
+            this.errors = (body && body.errors) || [];
+        }
+    }
+
+    const networkError = () => new ApiError({ code: 'NETWORK', message: 'Cannot reach the server' });
+
+    async function toApiError(res) {
+        try {
+            const body = await res.json();
+            if (body && body.success === false) return new ApiError(body);
+        } catch (_) { /* not JSON */ }
+        return new ApiError({ code: 'E009', status: res.status, message: 'Unexpected response (HTTP ' + res.status + ')' });
+    }
+
+    async function getJson(url) {
+        let res;
+        try {
+            res = await fetch(url, { headers: { Accept: 'application/json' } });
+        } catch (_) {
+            throw networkError();
+        }
+        if (!res.ok) throw await toApiError(res);
+        const body = await res.json();
+        if (!body.success) throw new ApiError(body);
+        return body.data;
+    }
+
+    /** POST JSON and return the raw Response for SSE. Pre-stream errors (HTTP 4xx/5xx JSON) become ApiError. */
+    async function openStream(url, payload, signal) {
+        let res;
+        try {
+            res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+                body: JSON.stringify(payload),
+                signal: signal
+            });
+        } catch (e) {
+            if (e && e.name === 'AbortError') throw e;
+            throw networkError();
+        }
+        if (!res.ok) throw await toApiError(res);
+        return res;
+    }
+
+    function parseBlock(block) {
+        let event = 'message';
+        const data = [];
+        for (const line of block.split('\n')) {
+            if (line.startsWith(':')) continue;
+            if (line.startsWith('event:')) event = line.slice(6).trim();
+            else if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
+        }
+        return data.length ? { event: event, data: data.join('\n') } : null;
+    }
+
+    /** Async generator yielding { event, data } from an SSE response body. */
+    async function* readSse(res) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = '';
+        try {
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buf = (buf + decoder.decode(value, { stream: true })).replace(/\r\n/g, '\n');
+                let idx;
+                while ((idx = buf.indexOf('\n\n')) !== -1) {
+                    const evt = parseBlock(buf.slice(0, idx));
+                    buf = buf.slice(idx + 2);
+                    if (evt) yield evt;
+                }
+            }
+        } finally {
+            reader.cancel().catch(function () {});
+        }
+    }
+
+    global.Api = { ApiError: ApiError, getJson: getJson, openStream: openStream, readSse: readSse };
+})(window);
