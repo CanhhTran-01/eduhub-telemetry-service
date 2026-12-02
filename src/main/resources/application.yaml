@@ -36,6 +36,5 @@ ollama:
   base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
   default-model: ${OLLAMA_DEFAULT_MODEL:qwen3:8b}
   think-default: ${OLLAMA_THINK_DEFAULT:false}   # used when the request has no "think" field
-  models: "${OLLAMA_MODELS:qwen3:4b,qwen3:8b,qwen3.5:9b}"
   timeout-seconds: 180
   sse-timeout-seconds: 300   # max lifetime of one SSE stream

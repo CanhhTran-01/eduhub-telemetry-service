@@ -2,14 +2,15 @@ package com.eduhub.telemetry.config;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
-import java.util.List;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 @Configuration
+@EnableConfigurationProperties(OllamaConfig.OllamaProperties.class)
 public class OllamaConfig {
     @Bean
     RestClient ollamaRestClient(OllamaProperties props) {
@@ -30,7 +31,6 @@ public class OllamaConfig {
             String baseUrl,
             String defaultModel,
             boolean thinkDefault,
-            List<String> models,
             int timeoutSeconds,
             int sseTimeoutSeconds) {}
 }
