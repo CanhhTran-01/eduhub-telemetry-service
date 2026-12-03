@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 
 $jarPath = Join-Path $PSScriptRoot 'eduhub-telemetry.jar'
 $envPath = Join-Path $PSScriptRoot '.env'
