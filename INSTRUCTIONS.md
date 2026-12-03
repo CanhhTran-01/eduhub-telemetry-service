@@ -6,6 +6,7 @@
 4. Chọn ổ đĩa lưu bản build. Script sẽ build file JAR, chép `.env` và script chạy vào thư mục `EduhubTelemetry` trên ổ đã chọn; ứng dụng chỉ được build, không tự chạy.
 
 **Khi cần chạy tool:** mở PowerShell/Terminal và chạy lệnh sau. Lệnh đọc vị trí đã lưu khi thiết lập, tự chuyển vào thư mục có `run-telemetry-tool.ps1` rồi chạy file đó. 
+
 **CHÚ Ý:** Ollama cần đang hoạt động trước khi chạy lệnh bên dưới.
 
 ```powershell
