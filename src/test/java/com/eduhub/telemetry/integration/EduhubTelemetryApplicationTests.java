@@ -1,4 +1,4 @@
-package com.eduhub.telemetry;
+package com.eduhub.telemetry.integration;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

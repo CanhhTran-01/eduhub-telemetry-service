@@ -1,4 +1,4 @@
-package com.eduhub.telemetry.service;
+package com.eduhub.telemetry.integration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.eduhub.telemetry.dto.AppProfileResponse;
 import com.eduhub.telemetry.dto.UpdateAppProfileRequest;
 import com.eduhub.telemetry.exception.AppException;
+import com.eduhub.telemetry.service.AppProfileService;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
