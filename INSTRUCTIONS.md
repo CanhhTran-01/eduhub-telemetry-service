@@ -5,7 +5,8 @@
 3. Trong phần cấu hình, nhập `SERVER_PORT`, `DB_PASSWORD` (có thể để trống nếu không dùng mật khẩu) và `OLLAMA_DEFAULT_MODEL` để cài model mặc định trong danh sách model bạn đã tải 
 4. Chọn ổ đĩa lưu bản build. Script sẽ build file JAR, chép `.env` và script chạy vào thư mục `EduhubTelemetry` trên ổ đã chọn; ứng dụng chỉ được build, không tự chạy.
 
-**Khi cần chạy tool:** mở PowerShell/Terminal và chạy lệnh sau. Lệnh đọc vị trí đã lưu khi thiết lập, tự chuyển vào thư mục có `run-telemetry-tool.ps1` rồi chạy file đó. Ollama cần đang hoạt động trước khi chạy.
+**Khi cần chạy tool:** mở PowerShell/Terminal và chạy lệnh sau. Lệnh đọc vị trí đã lưu khi thiết lập, tự chuyển vào thư mục có `run-telemetry-tool.ps1` rồi chạy file đó. 
+**CHÚ Ý:** Ollama cần đang hoạt động trước khi chạy lệnh bên dưới.
 
 ```powershell
 $installPath = (Get-Content "$env:LOCALAPPDATA\EduhubTelemetry\install-path.txt" -Raw).Trim(); Set-Location $installPath; & .\run-telemetry-tool.ps1
