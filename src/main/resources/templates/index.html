@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chat với LocalGPT</title>
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+    <link rel="stylesheet" th:href="@{/vendor/bootstrap/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/chat.css}">
+</head>
+<body>
+<div class="app d-flex flex-column">
+    <header class="app-header d-flex align-items-center gap-3 px-3">
+        <button id="sidebar-toggle" type="button" class="sidebar-toggle" aria-label="Thu gọn thanh bên"
+                aria-expanded="true" aria-controls="app-sidebar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16"></path>
+            </svg>
+        </button>
+        <span class="brand">LocalGPT</span>
+    </header>
+
+    <div id="app-layout" class="app-layout">
+        <aside id="app-sidebar" class="app-sidebar" aria-label="Điều hướng chính">
+            <nav class="sidebar-nav">
+                <button type="button" class="sidebar-item is-active" aria-current="page" title="Chat với LocalGPT">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"></path><path d="M8 11h8M8 14h5"></path></svg>
+                    <span class="sidebar-label">Chat với LocalGPT</span>
+                </button>
+                <button type="button" class="sidebar-item" disabled title="Dashboard">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"></rect><rect x="13" y="3" width="8" height="5" rx="1.5"></rect><rect x="13" y="10" width="8" height="11" rx="1.5"></rect><rect x="3" y="13" width="8" height="8" rx="1.5"></rect></svg>
+                    <span class="sidebar-label">Dashboard</span>
+                </button>
+                <button type="button" class="sidebar-item" disabled title="Usage">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"></path><path d="m7 15 4-4 3 2 6-7"></path><path d="M16 6h4v4"></path></svg>
+                    <span class="sidebar-label">Usage</span>
+                </button>
+                <button type="button" class="sidebar-item" disabled title="Rate Limit">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2M5.6 5.6l12.8 12.8"></path></svg>
+                    <span class="sidebar-label">Rate Limit</span>
+                </button>
+                <button type="button" class="sidebar-item" disabled title="Logs">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"></path></svg>
+                    <span class="sidebar-label">Logs</span>
+                </button>
+            </nav>
+            <section class="sidebar-profile" aria-label="Hồ sơ">
+                <div id="profile-popover" class="profile-popover" role="dialog" aria-label="Chỉnh sửa hồ sơ" hidden>
+                    <div class="profile-popover-header">
+                        <h2>Hồ sơ</h2>
+                        <button id="profile-edit-btn" class="profile-edit-btn" type="button" aria-label="Chỉnh sửa hồ sơ" title="Chỉnh sửa">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg>
+                        </button>
+                        <button id="profile-save-btn" class="profile-save-btn" type="button" hidden>Lưu thay đổi</button>
+                    </div>
+                    <div class="profile-fields">
+                        <label class="profile-field" for="profile-nickname">
+                            <span>Biệt danh</span>
+                            <input id="profile-nickname" type="text" maxlength="40" readonly>
+                        </label>
+                        <label class="profile-field" for="profile-full-name">
+                            <span>Tên đầy đủ</span>
+                            <input id="profile-full-name" type="text" maxlength="100" readonly>
+                        </label>
+                        <div class="profile-field profile-field-avatar">
+                            <div class="profile-avatar-upload">
+                                <span class="profile-avatar profile-avatar-preview">
+                                    <img id="profile-preview" alt="" hidden>
+                                    <svg id="profile-preview-placeholder" class="profile-avatar-placeholder" viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle cx="12" cy="8" r="3.5"></circle>
+                                        <path d="M5 20a7 7 0 0 1 14 0"></path>
+                                    </svg>
+                                </span>
+                                <label class="profile-upload-label" for="profile-avatar-file">Tải ảnh lên</label>
+                                <input id="profile-avatar-file" class="profile-file-input" type="file" accept="image/png,image/jpeg,image/gif" disabled>
+                                <span id="profile-file-name" class="profile-file-name">PNG, JPEG hoặc GIF · tối đa 1 MB</span>
+                                <button id="profile-view-avatar" class="profile-view-avatar" type="button" hidden>Xem ảnh</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="profile-row">
+                    <button id="profile-trigger" class="profile-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="profile-popover">
+                        <span class="profile-avatar">
+                            <img id="profile-avatar" alt="" hidden>
+                            <svg id="profile-avatar-placeholder" class="profile-avatar-placeholder" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="12" cy="8" r="3.5"></circle>
+                                <path d="M5 20a7 7 0 0 1 14 0"></path>
+                            </svg>
+                        </span>
+                        <span id="profile-display-name" class="profile-display-name">Thiết lập hồ sơ</span>
+                    </button>
+                </div>
+            </section>
+        </aside>
+
+        <dialog id="profile-image-dialog" class="profile-image-dialog" aria-labelledby="profile-image-title">
+            <div class="profile-image-dialog-header">
+                <h2 id="profile-image-title">Ảnh đại diện</h2>
+                <button id="profile-image-close" class="profile-image-close" type="button" aria-label="Đóng ảnh đại diện">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <img id="profile-image-large" alt="Ảnh đại diện">
+        </dialog>
+
+        <main id="chat-shell" class="chat-shell is-empty">
+            <div id="conversation" class="conversation">
+                <div id="messages" class="conversation-inner"></div>
+            </div>
+
+            <div id="greeting" class="greeting">
+                <div class="greeting-spark" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" fill="none">
+                        <defs>
+                            <linearGradient id="greeting-spark-gradient" x1="13" y1="9" x2="51" y2="55" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#D9A48C"></stop>
+                                <stop offset="1" stop-color="#B98570"></stop>
+                            </linearGradient>
+                        </defs>
+                        <path d="M32 5 38 26 59 32 38 38 32 59 26 38 5 32 26 26 32 5Z" fill="url(#greeting-spark-gradient)"></path>
+                        <path d="m49 7 1.8 6.2L57 15l-6.2 1.8L49 23l-1.8-6.2L41 15l6.2-1.8L49 7Z" fill="#D9A48C"></path>
+                        <circle cx="13" cy="49" r="2" fill="#D9A48C"></circle>
+                    </svg>
+                </div>
+                <h1 id="greeting-text" aria-live="polite">Xin chào</h1>
+            </div>
+
+            <div class="composer-wrap">
+                <form id="composer" class="composer" autocomplete="off">
+                    <textarea id="prompt" rows="1" placeholder="Hỏi LocalGPT bất cứ điều gì…" aria-label="Tin nhắn"></textarea>
+                    <div class="composer-toolbar">
+                        <div class="model-picker">
+                            <select id="model-select" hidden aria-hidden="true" tabindex="-1"></select>
+                            <button id="model-picker-btn" type="button" class="model-picker-btn"
+                                    aria-haspopup="dialog" aria-expanded="false" aria-controls="model-picker-menu" disabled>
+                                <span id="model-picker-label">Chọn model</span>
+                            </button>
+                            <div id="model-picker-menu" class="model-picker-menu" role="dialog"
+                                 aria-label="Chọn model và chế độ thinking" hidden>
+                                <div class="model-list-label">Chọn model</div>
+                                <div id="model-options" class="model-options" role="radiogroup" aria-label="Danh sách model"></div>
+                                <div class="model-menu-divider"></div>
+                                <label class="thinking-option" for="think-toggle">
+                                    <span class="thinking-copy">
+                                        <span class="thinking-title">Thinking</span>
+                                        <span class="thinking-description">Cho phép model suy nghĩ trước khi trả lời</span>
+                                    </span>
+                                    <input class="thinking-switch" type="checkbox" role="switch" id="think-toggle" disabled>
+                                </label>
+                            </div>
+                        </div>
+                        <button id="send-btn" type="submit" class="send-btn" aria-label="Gửi" title="Gửi" disabled></button>
+                    </div>
+                </form>
+                <div class="disclaimer">LocalGPT chạy cục bộ trên máy bạn. Nội dung có thể sai, hãy kiểm tra lại.</div>
+            </div>
+        </main>
+    </div>
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-relevant="additions"></div>
+</div>
+
+<script th:src="@{/js/api.js}"></script>
+<script th:src="@{/js/chat.js}"></script>
+</body>
+</html>
