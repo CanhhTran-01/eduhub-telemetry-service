@@ -38,12 +38,25 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
         form: $('composer'), input: $('prompt'), send: $('send-btn'),
         model: $('model-select'), modelButton: $('model-picker-btn'), modelLabel: $('model-picker-label'),
         modelMenu: $('model-picker-menu'), modelOptions: $('model-options'),
-        think: $('think-toggle'), newChat: $('new-chat-btn'),
+        think: $('think-toggle'),
         greeting: $('greeting-text'), toastRegion: $('toast-region'),
-        sidebarToggle: $('sidebar-toggle')
+        sidebarToggle: $('sidebar-toggle'),
+        profilePopover: $('profile-popover'), profileTrigger: $('profile-trigger'),
+        profileEdit: $('profile-edit-btn'),
+        profileSave: $('profile-save-btn'), profileNickname: $('profile-nickname'),
+        profileFullName: $('profile-full-name'), profileFile: $('profile-avatar-file'),
+        profileFileName: $('profile-file-name'), profileDisplayName: $('profile-display-name'),
+        profileAvatar: $('profile-avatar'), profileAvatarPlaceholder: $('profile-avatar-placeholder'),
+        profilePreview: $('profile-preview'), profilePreviewPlaceholder: $('profile-preview-placeholder'),
+        profileViewAvatar: $('profile-view-avatar'), profileImageDialog: $('profile-image-dialog'),
+        profileImageLarge: $('profile-image-large'), profileImageClose: $('profile-image-close')
     };
-    const state = { config: null, history: [], streaming: false, controller: null, stick: true, lastModel: '' };
+    const state = {
+        config: null, history: [], streaming: false, controller: null, stick: true, lastModel: '',
+        profile: { nickname: '', fullName: '', avatar: null }, profileAvatar: null, profileSaving: false
+    };
     const toastTimers = new WeakMap();
+    const MAX_AVATAR_BYTES = 1024 * 1024;
 
     /* ---------- Markdown (small, escape-first, safe; swap for marked + DOMPurify if you need tables etc.) ---------- */
     function escapeHtml(s) {
@@ -190,6 +203,108 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
     }
     function setEmpty(empty) { els.shell.classList.toggle('is-empty', empty); }
 
+    function renderProfile(profile) {
+        state.profile = profile;
+        state.profileAvatar = profile.avatar;
+        els.profileNickname.value = profile.nickname || '';
+        els.profileFullName.value = profile.fullName || '';
+        els.profileDisplayName.textContent = profile.nickname || profile.fullName || 'Thiết lập hồ sơ';
+        [els.profileAvatar, els.profilePreview].forEach(function (image) {
+            if (profile.avatar) {
+                image.src = profile.avatar;
+                image.hidden = false;
+            } else {
+                image.removeAttribute('src');
+                image.hidden = true;
+            }
+        });
+        els.profileAvatarPlaceholder.hidden = Boolean(profile.avatar);
+        els.profilePreviewPlaceholder.hidden = Boolean(profile.avatar);
+        els.profileFileName.textContent = profile.avatar ? 'Đã có ảnh đại diện' : 'PNG, JPEG hoặc GIF · tối đa 1 MB';
+        els.profileViewAvatar.hidden = !profile.avatar;
+        if (profile.avatar) els.profileImageLarge.src = profile.avatar;
+        else els.profileImageLarge.removeAttribute('src');
+        greet();
+    }
+
+    function setProfileEditing(editing) {
+        els.profilePopover.classList.toggle('is-editing', editing);
+        els.profileNickname.readOnly = !editing;
+        els.profileFullName.readOnly = !editing;
+        els.profileFile.disabled = !editing;
+        els.profileEdit.hidden = editing;
+        els.profileSave.hidden = !editing;
+        els.profileSave.disabled = state.profileSaving;
+    }
+
+    function closeProfilePopover() {
+        els.profilePopover.hidden = true;
+        els.profileTrigger.setAttribute('aria-expanded', 'false');
+    }
+
+    function openProfilePopover() {
+        els.profilePopover.hidden = false;
+        els.profileTrigger.setAttribute('aria-expanded', 'true');
+    }
+
+    async function loadProfile() {
+        try {
+            renderProfile(await Api.getJson('/api/profile'));
+        } catch (e) {
+            const err = e instanceof Api.ApiError ? e : new Api.ApiError({ code: 'E009' });
+            showToast('error', 'Không tải được hồ sơ', err.message);
+        }
+    }
+
+    async function saveProfile() {
+        if (state.profileSaving) return;
+        state.profileSaving = true;
+        els.profileSave.disabled = true;
+        try {
+            const profile = await Api.putJson('/api/profile', {
+                nickname: els.profileNickname.value.trim(),
+                fullName: els.profileFullName.value.trim(),
+                avatar: state.profileAvatar
+            });
+            renderProfile(profile);
+            setProfileEditing(false);
+            showToast('success', 'Đã lưu hồ sơ', '');
+        } catch (e) {
+            const err = e instanceof Api.ApiError ? e : new Api.ApiError({ code: 'E009' });
+            showToast('error', 'Không lưu được hồ sơ', err.message);
+        } finally {
+            state.profileSaving = false;
+            els.profileSave.disabled = false;
+        }
+    }
+
+    function chooseProfileAvatar(file) {
+        if (!file) return;
+        if (!['image/png', 'image/jpeg', 'image/gif'].includes(file.type) || file.size > MAX_AVATAR_BYTES) {
+            els.profileFile.value = '';
+            showToast('error', 'Ảnh không hợp lệ', 'Chọn ảnh PNG, JPEG hoặc GIF có dung lượng tối đa 1 MB.');
+            return;
+        }
+        const reader = new FileReader();
+        reader.addEventListener('load', function () {
+            if (typeof reader.result !== 'string') {
+                showToast('error', 'Không đọc được ảnh', 'Hãy chọn lại tệp ảnh.');
+                return;
+            }
+            state.profileAvatar = reader.result;
+            els.profilePreview.src = reader.result;
+            els.profilePreview.hidden = false;
+            els.profilePreviewPlaceholder.hidden = true;
+            els.profileFileName.textContent = file.name;
+            els.profileViewAvatar.hidden = false;
+            els.profileImageLarge.src = reader.result;
+        });
+        reader.addEventListener('error', function () {
+            showToast('error', 'Không đọc được ảnh', 'Hãy chọn lại tệp ảnh.');
+        });
+        reader.readAsDataURL(file);
+    }
+
     function updateSendButton() {
         if (state.streaming) {
             els.send.innerHTML = ICON.stop; els.send.disabled = false;
@@ -206,7 +321,6 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
         els.modelButton.disabled = on || !state.config;
         els.think.disabled = on || !state.config;
         if (on) closeModelMenu();
-        els.newChat.disabled = on;
         updateSendButton();
     }
 
@@ -457,15 +571,6 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
         runTurn(text, addUserMessage(text));
     }
 
-    function newChat() {
-        if (state.streaming) return;
-        state.history = [];
-        els.messages.replaceChildren();
-        clearErrors();
-        setEmpty(true);
-        els.input.focus();
-    }
-
     async function loadConfig() {
         clearErrors();
         try {
@@ -500,8 +605,19 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
     }
 
     function greet() {
-        const h = new Date().getHours();
-        els.greeting.textContent = h < 11 ? 'Chào buổi sáng' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
+        const phrases = [
+            [['Chủ nhật thư thái', '!'], ['Chủ nhật của bạn thế nào rồi', '?']],
+            [['Thứ hai khởi đầu thật nhẹ nhàng', '!'], ['Tuần mới của bạn thế nào rồi', '?']],
+            [['Thứ ba tốt lành', '!'], ['Thứ ba của bạn đang ổn chứ', '?']],
+            [['Thứ tư nhiều năng lượng nhé', '!'], ['Thứ tư của bạn thế nào rồi', '?']],
+            [['Thứ năm tốt lành', '!'], ['Thứ năm của bạn đang thế nào', '?']],
+            [['Thứ sáu tốt lành', '!'], ['Thứ sáu của bạn thế nào rồi', '?']],
+            [['Thứ bảy thật vui nhé', '!'], ['Cuối tuần của bạn bắt đầu thế nào', '?']]
+        ];
+        const today = phrases[new Date().getDay()];
+        const phrase = today[Math.floor(Math.random() * today.length)];
+        const nickname = state.profile.nickname.trim();
+        els.greeting.textContent = phrase[0] + (nickname ? ', ' + nickname : '') + phrase[1];
     }
 
     els.form.addEventListener('submit', function (e) {
@@ -517,7 +633,17 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
         }
     });
     els.input.addEventListener('input', function () { autoGrow(); updateSendButton(); });
-    els.newChat.addEventListener('click', newChat);
+    els.profileTrigger.addEventListener('click', openProfilePopover);
+    els.profileEdit.addEventListener('click', function () { setProfileEditing(true); els.profileNickname.focus(); });
+    els.profileSave.addEventListener('click', saveProfile);
+    els.profileFile.addEventListener('change', function () { chooseProfileAvatar(els.profileFile.files[0]); });
+    els.profileViewAvatar.addEventListener('click', function () {
+        if (state.profileAvatar) els.profileImageDialog.showModal();
+    });
+    els.profileImageClose.addEventListener('click', function () { els.profileImageDialog.close(); });
+    els.profileImageDialog.addEventListener('click', function (e) {
+        if (e.target === els.profileImageDialog) els.profileImageDialog.close();
+    });
     els.modelButton.addEventListener('click', function () {
         const open = els.modelMenu.hidden;
         els.modelMenu.hidden = !open;
@@ -525,11 +651,16 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
     });
     document.addEventListener('pointerdown', function (e) {
         if (!e.target.closest('.model-picker')) closeModelMenu();
+        if (!e.target.closest('.sidebar-profile')) closeProfilePopover();
     });
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && !els.modelMenu.hidden) {
             closeModelMenu();
             els.modelButton.focus();
+        }
+        if (e.key === 'Escape' && !els.profilePopover.hidden) {
+            closeProfilePopover();
+            els.profileTrigger.focus();
         }
     });
     els.conversation.addEventListener('scroll', function () {
@@ -560,10 +691,10 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
         els.sidebarToggle.setAttribute('aria-label', collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên');
     });
 
-    document.querySelector('.greeting-spark').innerHTML = ICON.spark;
     greet();
     updateSendButton();
     setStreaming(false);
+    loadProfile();
     loadConfig();
     els.input.focus();
 })();

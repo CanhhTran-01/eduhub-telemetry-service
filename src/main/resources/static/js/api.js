@@ -38,6 +38,23 @@ Sử dụng JavaScript thuần, không cần thư viện phụ thuộc.
         return body.data;
     }
 
+    async function putJson(url, payload) {
+        let res;
+        try {
+            res = await fetch(url, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify(payload)
+            });
+        } catch (_) {
+            throw networkError();
+        }
+        if (!res.ok) throw await toApiError(res);
+        const body = await res.json();
+        if (!body.success) throw new ApiError(body);
+        return body.data;
+    }
+
     /** POST JSON and return the raw Response for SSE. Pre-stream errors (HTTP 4xx/5xx JSON) become ApiError. */
     async function openStream(url, payload, signal) {
         let res;
@@ -89,5 +106,5 @@ Sử dụng JavaScript thuần, không cần thư viện phụ thuộc.
         }
     }
 
-    global.Api = { ApiError: ApiError, getJson: getJson, openStream: openStream, readSse: readSse };
+    global.Api = { ApiError: ApiError, getJson: getJson, putJson: putJson, openStream: openStream, readSse: readSse };
 })(window);
