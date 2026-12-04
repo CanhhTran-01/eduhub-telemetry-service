@@ -1,8 +1,8 @@
 package com.eduhub.telemetry.specification;
 
 import com.eduhub.telemetry.entity.AiUsageLog;
-import com.eduhub.telemetry.entity.AiUsageLog.Status;
 import com.eduhub.telemetry.entity.AiUsageLog.Source;
+import com.eduhub.telemetry.entity.AiUsageLog.Status;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,8 +21,7 @@ public final class AiUsageLogSpecification {
             addEqualPredicate(predicates, criteriaBuilder, root.get("userId"), userId);
             addEqualPredicate(predicates, criteriaBuilder, root.get("feature"), feature);
             addEqualPredicate(predicates, criteriaBuilder, root.get("model"), model);
-            addEqualPredicate(
-                    predicates, criteriaBuilder, root.get("source"), source == null ? null : source.name());
+            addEqualPredicate(predicates, criteriaBuilder, root.get("source"), source == null ? null : source.name());
             if (status != null) predicates.add(criteriaBuilder.equal(root.get("status"), status));
             return criteriaBuilder.and(predicates.toArray(jakarta.persistence.criteria.Predicate[]::new));
         };

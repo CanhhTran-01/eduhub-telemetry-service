@@ -78,7 +78,8 @@ public class AiUsageLog {
         if (receivedAt == null) receivedAt = Instant.now();
     }
 
-    @AllArgsConstructor @Getter
+    @AllArgsConstructor
+    @Getter
     public enum Status {
         SUCCESS("Thành công"),
         ERROR("Lỗi"),
@@ -87,7 +88,8 @@ public class AiUsageLog {
         private final String label;
     }
 
-    @AllArgsConstructor @Getter
+    @AllArgsConstructor
+    @Getter
     public enum Source {
         EDUHUB("EduGPT"),
         SELF("LocalGPT");
