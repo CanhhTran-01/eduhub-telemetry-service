@@ -51,45 +51,44 @@
             </div>
         </form>
         <div id="usage-dashboard-alert" class="usage-alert ref-alert" role="alert" hidden></div>
-        <div id="usage-dashboard-loading" class="usage-loading ref-loading" role="status" hidden>
-            <span class="usage-spinner" aria-hidden="true"></span>
-            <span>Đang tải dữ liệu…</span>
+        <div id="usage-dashboard-loading" class="dashboard-loading-status" role="status" hidden>
+            Đang tải dữ liệu sử dụng AI…
         </div>
 
         <section class="usage-kpis ref-grid ref-g4" aria-label="Tổng quan sử dụng">
-            <article class="usage-card usage-kpi ref-card">
+            <article class="usage-card usage-kpi ref-card" data-skeleton="kpi">
                 <p class="usage-kpi-label">Yêu cầu</p>
-                <p id="kpi-requests" class="usage-kpi-value">—</p>
-                <p id="kpi-requests-note" class="usage-kpi-note">Trong khoảng thời gian đã chọn</p>
+                <p id="kpi-requests" class="usage-kpi-value" data-loading-content>—</p>
+                <p id="kpi-requests-note" class="usage-kpi-note" data-loading-content>Trong khoảng thời gian đã chọn</p>
             </article>
-            <article class="usage-card usage-kpi ref-card">
+            <article class="usage-card usage-kpi ref-card" data-skeleton="kpi">
                 <p class="usage-kpi-label">Token đã dùng</p>
-                <p id="kpi-tokens" class="usage-kpi-value">—</p>
-                <p id="kpi-tokens-note" class="usage-kpi-note">Token đầu vào và đầu ra</p>
+                <p id="kpi-tokens" class="usage-kpi-value" data-loading-content>—</p>
+                <p id="kpi-tokens-note" class="usage-kpi-note" data-loading-content>Token đầu vào và đầu ra</p>
             </article>
-            <article class="usage-card usage-kpi ref-card">
+            <article class="usage-card usage-kpi ref-card" data-skeleton="kpi">
                 <p class="usage-kpi-label">Tỷ lệ lỗi</p>
-                <p id="kpi-error-rate" class="usage-kpi-value">—</p>
-                <p id="kpi-error-note" class="usage-kpi-note">Yêu cầu chưa thành công</p>
+                <p id="kpi-error-rate" class="usage-kpi-value" data-loading-content>—</p>
+                <p id="kpi-error-note" class="usage-kpi-note" data-loading-content>Yêu cầu chưa thành công</p>
             </article>
-            <article class="usage-card usage-kpi ref-card">
+            <article class="usage-card usage-kpi ref-card" data-skeleton="kpi">
                 <p class="usage-kpi-label">Độ trễ trung bình</p>
-                <p id="kpi-duration" class="usage-kpi-value">—</p>
-                <p id="kpi-duration-note" class="usage-kpi-note">Mỗi yêu cầu</p>
+                <p id="kpi-duration" class="usage-kpi-value" data-loading-content>—</p>
+                <p id="kpi-duration-note" class="usage-kpi-note" data-loading-content>Mỗi yêu cầu</p>
             </article>
         </section>
 
         <div class="usage-overview-grid ref-grid ref-g2">
-            <section class="usage-card usage-section usage-trends-section ref-card" aria-labelledby="usage-trends-title">
+            <section class="usage-card usage-section usage-trends-section ref-card" aria-labelledby="usage-trends-title" data-skeleton="chart">
                 <div class="usage-section-heading ref-card-heading">
                     <h2 id="usage-trends-title">Xu hướng</h2>
-                    <span id="u-int" class="usage-kpi-note"></span>
+                    <span id="u-int" class="usage-kpi-note" data-loading-content></span>
                 </div>
                 <div class="usage-trend-legend">
                     <span><i class="legend-dot legend-requests"></i>Yêu cầu</span>
                     <span><i class="legend-dot legend-errors"></i>Lỗi</span>
                 </div>
-                <div id="usage-chart-wrap" class="usage-chart-wrap">
+                <div id="usage-chart-wrap" class="usage-chart-wrap" data-loading-content>
                     <svg id="usage-trend-chart" class="usage-trend-chart" viewBox="0 0 520 190"
                          role="img" aria-label="Biểu đồ đường yêu cầu và lỗi theo thời gian"></svg>
                     <div id="usage-trend-tooltip" class="usage-chart-tooltip" role="tooltip" hidden>
@@ -109,35 +108,35 @@
                 </div>
             </section>
 
-            <section class="usage-card usage-section ref-card" aria-labelledby="usage-breakdown-title">
+            <section class="usage-card usage-section ref-card" aria-labelledby="usage-breakdown-title" data-skeleton="breakdown">
                 <div class="usage-section-heading ref-card-heading"><h2 id="usage-breakdown-title">Phân bổ</h2></div>
                 <div class="usage-tabs ref-tabs" role="tablist" aria-label="Nhóm phân bổ">
                     <button class="usage-tab is-active" type="button" role="tab" aria-selected="true" data-breakdown="features">Tính năng</button>
                     <button class="usage-tab" type="button" role="tab" aria-selected="false" data-breakdown="models">Model</button>
                     <button class="usage-tab" type="button" role="tab" aria-selected="false" data-breakdown="sources">Nguồn</button>
                 </div>
-                <div id="usage-breakdown-chart" class="usage-breakdown-list"></div>
+                <div id="usage-breakdown-chart" class="usage-breakdown-list" data-loading-content></div>
                 <div id="usage-breakdown-legend" hidden></div>
             </section>
         </div>
 
         <section class="usage-section usage-rankings-section ref-grid ref-g2">
-            <article class="usage-card usage-ranking-card ref-card">
+            <article class="usage-card usage-ranking-card ref-card" data-skeleton="ranking">
                 <div class="usage-section-heading ref-card-heading"><h2>Top người dùng</h2></div>
-                <div id="top-users-body" class="usage-rankings"></div>
+                <div id="top-users-body" class="usage-rankings" data-loading-content></div>
             </article>
-            <article class="usage-card usage-ranking-card ref-card">
+            <article class="usage-card usage-ranking-card ref-card" data-skeleton="ranking">
                 <div class="usage-section-heading ref-card-heading"><h2>Top model</h2></div>
-                <div id="top-models-body" class="usage-rankings"></div>
+                <div id="top-models-body" class="usage-rankings" data-loading-content></div>
             </article>
         </section>
 
-        <section class="usage-card usage-section usage-errors-section ref-card">
+        <section class="usage-card usage-section usage-errors-section ref-card" data-skeleton="table" data-skeleton-rows="8">
             <div class="usage-tabs usage-log-tabs ref-tabs" role="tablist" aria-label="Loại bản ghi">
                 <button id="usage-all-logs-tab" class="usage-tab is-active" type="button" role="tab" aria-selected="true">Tất cả bản ghi</button>
                 <button id="usage-errors-tab" class="usage-tab" type="button" role="tab" aria-selected="false">Chỉ lỗi</button>
             </div>
-            <div class="usage-table-scroll">
+            <div class="usage-table-scroll" data-loading-content>
                 <table class="usage-table usage-error-table ref-table">
                     <thead>
                     <tr><th>Thời gian</th><th>Người dùng</th><th>Tính năng</th><th>Model</th><th>Nguồn</th><th>Token</th><th>Độ trễ</th><th>Trạng thái</th></tr>
@@ -145,7 +144,7 @@
                     <tbody id="usage-errors-body"></tbody>
                 </table>
             </div>
-            <div class="usage-pagination">
+            <div class="usage-pagination" data-loading-content>
                 <span id="usage-error-page-info"></span>
                 <div class="usage-page-buttons">
                     <button id="usage-errors-prev" class="usage-page-button" type="button" aria-label="Trang trước" disabled>

@@ -17,11 +17,6 @@
     const $ = function (id) { return document.getElementById(id); };
     const els = {
         dashboard: $('ai-usage-dashboard'),
-        homeDashboard: $('home-dashboard'),
-        chat: $('chat-shell'),
-        chatNav: $('chat-nav-item'),
-        homeNav: $('home-nav-item'),
-        usageNav: $('usage-nav-item'),
         preset: $('usage-range-preset'),
         form: $('usage-filter-form'),
         from: $('filter-from'),
@@ -61,6 +56,7 @@
         loading: false
     };
     let activeTrendPoint = null;
+    let loadController = null;
 
     function number(value) {
         const parsed = Number(value);
@@ -140,20 +136,35 @@
         return params;
     }
 
-    function request(path, filters, overrides) {
+    function request(path, filters, overrides, signal) {
         const params = filtersToParams(filters, overrides);
         const query = params.toString();
-        return Api.getJson(API_ROOT + path + (query ? '?' + query : ''));
+        return Api.getJson(API_ROOT + path + (query ? '?' + query : ''), { signal: signal, cache: 'no-store' });
     }
 
-    function setLoading(loading) {
+    function setLoading(loading, logsOnly) {
         if (loading) hideTrendTooltip();
         state.loading = loading;
         els.loading.hidden = !loading;
+        DashboardUi.setLoading(els.dashboard, false);
+        if (loading) {
+            const scope = logsOnly ? els.errorsBody.closest('[data-skeleton]') : els.dashboard;
+            DashboardUi.setLoading(scope, true);
+        }
         els.form.querySelectorAll('button').forEach(function (button) { button.disabled = loading; });
         els.allLogsTab.disabled = loading;
         els.errorsTab.disabled = loading;
         els.reset.disabled = loading;
+        if (loading) {
+            els.errorPrev.disabled = true;
+            els.errorNext.disabled = true;
+        }
+    }
+
+    function cancelLoading() {
+        if (loadController) loadController.abort();
+        loadController = null;
+        setLoading(false);
     }
 
     function showAlert(message) {
@@ -558,18 +569,22 @@
             : '0 bản ghi';
         els.errorPrev.disabled = !total || currentPage <= 0 || state.loading;
         els.errorNext.disabled = !total || currentPage + 1 >= totalPages || state.loading;
+        updateLogTabs();
+    }
+
+    function updateLogTabs() {
         els.allLogsTab.classList.toggle('is-active', state.logMode === 'all');
         els.allLogsTab.setAttribute('aria-selected', String(state.logMode === 'all'));
         els.errorsTab.classList.toggle('is-active', state.logMode === 'errors');
         els.errorsTab.setAttribute('aria-selected', String(state.logMode === 'errors'));
     }
 
-    async function fetchPrefix(path, filters, count) {
+    async function fetchPrefix(path, filters, count, signal) {
         if (!count) return { items: [], totalElements: 0 };
         const pageSize = Math.min(count, 200);
         const pages = Math.ceil(count / pageSize);
         const responses = await Promise.all(Array.from({ length: pages }, function (_, page) {
-            return request(path, filters, { page: page, size: pageSize });
+            return request(path, filters, { page: page, size: pageSize }, signal);
         }));
         return {
             items: responses.reduce(function (items, response) { return items.concat(response.items || []); }, []).slice(0, count),
@@ -577,18 +592,18 @@
         };
     }
 
-    async function fetchErrorPage(filters, pageNumber) {
+    async function fetchErrorPage(filters, pageNumber, signal) {
         if (filters.status === 'SUCCESS') {
             return { items: [], page: 0, size: ERROR_PAGE_SIZE, totalElements: 0, totalPages: 0 };
         }
         if (filters.status) {
-            return request('', filters, { page: pageNumber, size: ERROR_PAGE_SIZE });
+            return request('', filters, { page: pageNumber, size: ERROR_PAGE_SIZE }, signal);
         }
         const candidateCount = (pageNumber + 1) * ERROR_PAGE_SIZE;
         const cancelledFilters = Object.assign({}, filters, { status: 'CANCELLED' });
         const [failures, cancellations] = await Promise.all([
-            fetchPrefix('/errors', filters, candidateCount),
-            fetchPrefix('', cancelledFilters, candidateCount)
+            fetchPrefix('/errors', filters, candidateCount, signal),
+            fetchPrefix('', cancelledFilters, candidateCount, signal)
         ]);
         const totalElements = failures.totalElements + cancellations.totalElements;
         const items = failures.items.concat(cancellations.items).sort(function (a, b) {
@@ -603,13 +618,14 @@
         };
     }
 
-    function fetchLogPage(filters, pageNumber, mode) {
+    function fetchLogPage(filters, pageNumber, mode, signal) {
         return mode === 'errors'
-            ? fetchErrorPage(filters, pageNumber)
-            : request('', filters, { page: pageNumber, size: ERROR_PAGE_SIZE });
+            ? fetchErrorPage(filters, pageNumber, signal)
+            : request('', filters, { page: pageNumber, size: ERROR_PAGE_SIZE }, signal);
     }
 
     async function loadOverview(filters, pageNumber) {
+        cancelLoading();
         if (filters.from && filters.to && filters.from > filters.to) {
             showAlert('Ngày bắt đầu phải trước hoặc cùng ngày kết thúc.');
             return;
@@ -618,19 +634,24 @@
         const baseTrendOverrides = { interval: interval };
         const errorTrendOverrides = { interval: interval, status: 'ERROR' };
         const errorPage = pageNumber || 0;
+        const mode = state.logMode;
+        const controller = new AbortController();
+        loadController = controller;
         showAlert('');
+        updateLogTabs();
         setLoading(true);
         try {
             const results = await Promise.all([
-                request('/summary', filters),
-                request('/trends', filters, baseTrendOverrides),
-                request('/trends', filters, errorTrendOverrides),
-                request('/trends', filters, Object.assign({}, errorTrendOverrides, { status: 'TIMEOUT' })),
-                request('/breakdown', filters),
-                request('/top-users', filters, { limit: 5 }),
-                request('/top-models', filters, { limit: 5 }),
-                fetchLogPage(filters, errorPage, state.logMode)
+                request('/summary', filters, null, controller.signal),
+                request('/trends', filters, baseTrendOverrides, controller.signal),
+                request('/trends', filters, errorTrendOverrides, controller.signal),
+                request('/trends', filters, Object.assign({}, errorTrendOverrides, { status: 'TIMEOUT' }), controller.signal),
+                request('/breakdown', filters, null, controller.signal),
+                request('/top-users', filters, { limit: 5 }, controller.signal),
+                request('/top-models', filters, { limit: 5 }, controller.signal),
+                fetchLogPage(filters, errorPage, mode, controller.signal)
             ]);
+            if (loadController !== controller || controller.signal.aborted) return;
             state.filters = filters;
             state.overview = {
                 summary: results[0],
@@ -639,7 +660,8 @@
                 breakdown: results[4],
                 topUsers: results[5],
                 topModels: results[6],
-                errorPage: results[7]
+                errorPage: results[7],
+                logMode: mode
             };
             state.errorPage = errorPage;
             initializeFilterOptions(results[4]);
@@ -649,64 +671,75 @@
             renderRankings();
             renderErrors(results[7]);
         } catch (error) {
+            if (loadController !== controller || controller.signal.aborted) return;
+            controller.abort();
+            if (state.overview) state.logMode = state.overview.logMode;
             const message = error instanceof Error ? error.message : 'Lỗi API không xác định';
             showAlert('Không thể tải dữ liệu AI Usage. ' + message);
         } finally {
-            setLoading(false);
-            if (state.overview) renderErrors(state.overview.errorPage);
+            if (loadController === controller) {
+                await DashboardUi.finishLoading(els.dashboard, controller.signal);
+                if (loadController === controller) {
+                    loadController = null;
+                    setLoading(false);
+                    if (state.overview) renderErrors(state.overview.errorPage);
+                }
+            }
         }
     }
 
     async function loadErrorPage(pageNumber) {
         if (!state.filters || state.loading) return;
+        const controller = new AbortController();
+        loadController = controller;
+        const mode = state.logMode;
         showAlert('');
-        setLoading(true);
+        updateLogTabs();
+        setLoading(true, true);
         try {
-            const page = await fetchLogPage(state.filters, pageNumber, state.logMode);
+            const page = await fetchLogPage(state.filters, pageNumber, mode, controller.signal);
+            if (loadController !== controller || controller.signal.aborted) return;
             state.errorPage = pageNumber;
             state.overview.errorPage = page;
+            state.overview.logMode = mode;
             renderErrors(page);
         } catch (error) {
+            if (loadController !== controller || controller.signal.aborted) return;
+            controller.abort();
+            state.logMode = state.overview.logMode;
             showAlert('Không thể tải trang bản ghi. ' +
                 (error instanceof Error ? error.message : 'Lỗi API không xác định'));
         } finally {
-            setLoading(false);
-            if (state.overview) renderErrors(state.overview.errorPage);
+            if (loadController === controller) {
+                await DashboardUi.finishLoading(els.errorsBody.closest('[data-skeleton]'), controller.signal);
+                if (loadController === controller) {
+                    loadController = null;
+                    setLoading(false);
+                    if (state.overview) renderErrors(state.overview.errorPage);
+                }
+            }
         }
     }
 
-    function activateView(view) {
+    window.addEventListener('eduhub:view-change', function (event) {
         hideTrendTooltip();
-        const home = view === 'home';
-        const usage = view === 'usage';
-        document.body.classList.toggle('is-dashboard', view !== 'chat');
-        els.homeDashboard.hidden = !home;
-        els.dashboard.hidden = !usage;
-        els.chat.hidden = view !== 'chat';
-        [[els.homeNav, home], [els.usageNav, usage], [els.chatNav, view === 'chat']].forEach(function (item) {
-            item[0].classList.toggle('is-active', item[1]);
-            if (item[1]) item[0].setAttribute('aria-current', 'page');
-            else item[0].removeAttribute('aria-current');
-        });
-        if (usage && !state.overview && !state.loading) {
+        if (event.detail.view === 'usage') {
+            if (event.detail.logMode) state.logMode = event.detail.logMode;
+            setPresetRange();
             loadOverview(readFilters(), 0);
+        } else {
+            cancelLoading();
         }
-        if (view === 'chat') {
-            window.dispatchEvent(new Event('eduhub:show-chat'));
-        }
-    }
+    });
 
     els.dashboard.addEventListener('scroll', hideTrendTooltip, { passive: true });
     els.dashboard.addEventListener('pointerdown', function (event) {
         if (!event.target.closest('.usage-point-target')) hideTrendTooltip();
     });
     window.addEventListener('resize', hideTrendTooltip);
-    els.homeNav.addEventListener('click', function () { activateView('home'); });
-    els.chatNav.addEventListener('click', function () { activateView('chat'); });
-    els.usageNav.addEventListener('click', function () { activateView('usage'); });
     els.preset.addEventListener('change', function () {
         setPresetRange();
-        if (state.overview) loadOverview(readFilters(), 0);
+        loadOverview(readFilters(), 0);
     });
     els.form.addEventListener('submit', function (event) {
         event.preventDefault();
@@ -714,7 +747,7 @@
     });
     [els.userId, els.model, els.feature, els.source, els.status].forEach(function (control) {
         control.addEventListener('change', function () {
-            if (state.overview && !state.loading) loadOverview(readFilters(), 0);
+            loadOverview(readFilters(), 0);
         });
     });
     els.reset.addEventListener('click', function () {

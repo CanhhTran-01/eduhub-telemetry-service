@@ -4,6 +4,7 @@
     const API_ROOT = '/api/ai-usage-logs';
     const $ = function (id) { return document.getElementById(id); };
     const els = {
+        dashboard: $('home-dashboard'),
         alert: $('home-dashboard-alert'),
         loading: $('home-dashboard-loading'),
         trend: $('home-trend-chart'),
@@ -18,6 +19,7 @@
         CANCELLED: 'Đã hủy'
     };
     const sourceLabels = { EDUHUB: 'EduGPT', SELF: 'LocalGPT' };
+    let loadController = null;
 
     function number(value) {
         const parsed = Number(value);
@@ -53,10 +55,10 @@
         return params;
     }
 
-    function request(path, params, extra) {
+    function request(path, params, extra, signal) {
         const query = new URLSearchParams(params);
         Object.keys(extra || {}).forEach(function (key) { query.set(key, String(extra[key])); });
-        return Api.getJson(API_ROOT + path + '?' + query.toString());
+        return Api.getJson(API_ROOT + path + '?' + query.toString(), { signal: signal, cache: 'no-store' });
     }
 
     function svgNode(name, attrs, text) {
@@ -86,7 +88,6 @@
         const empty = !points.some(function (point) { return point.requests > 0; });
         DashboardUi.setEmptyState(svg.closest('.home-chart-wrap'), empty);
         if (empty) return;
-        // Keep the SVG coordinates and bar spacing identical to docs/ai-usage.html.
         const width = 520;
         const height = 190;
         const left = 34;
@@ -195,17 +196,22 @@
     }
 
     async function loadDashboard() {
+        if (loadController) loadController.abort();
+        const controller = new AbortController();
+        loadController = controller;
         const params = rangeParams();
         els.loading.hidden = false;
+        DashboardUi.setLoading(els.dashboard, true);
         showAlert('');
         try {
             const results = await Promise.all([
-                request('/stats', params),
-                request('/trends', params, { interval: 'DAY' }),
-                request('/top-models', params, { limit: 5 }),
-                request('/top-users', params, { limit: 5 }),
-                request('/errors', params, { page: 0, size: 5 })
+                request('/stats', params, null, controller.signal),
+                request('/trends', params, { interval: 'DAY' }, controller.signal),
+                request('/top-models', params, { limit: 5 }, controller.signal),
+                request('/top-users', params, { limit: 5 }, controller.signal),
+                request('/errors', params, { page: 0, size: 5 }, controller.signal)
             ]);
+            if (loadController !== controller || controller.signal.aborted) return;
             const summary = results[0];
             const unsuccessful = number(summary.errorCount) + number(summary.timeoutCount) + number(summary.cancelledCount);
             const totalTokens = number(summary.totalPromptTokens) + number(summary.totalCompletionTokens);
@@ -237,20 +243,30 @@
             renderRankings(els.users, results[3], 'user');
             renderErrors(results[4]);
         } catch (error) {
+            if (loadController !== controller || controller.signal.aborted) return;
+            controller.abort();
             showAlert('Không thể tải dữ liệu tổng quan. ' +
                 (error instanceof Error ? error.message : 'Lỗi API không xác định'));
         } finally {
-            els.loading.hidden = true;
+            if (loadController === controller) {
+                await DashboardUi.finishLoading(els.dashboard, controller.signal);
+                if (loadController === controller) {
+                    loadController = null;
+                    els.loading.hidden = true;
+                    DashboardUi.setLoading(els.dashboard, false);
+                }
+            }
         }
     }
 
-    document.querySelectorAll('[data-open-usage]').forEach(function (link) {
-        link.addEventListener('click', function (event) {
-            event.preventDefault();
-            $('usage-nav-item').click();
-            if (link.dataset.err) $('usage-errors-tab').click();
-        });
+    window.addEventListener('eduhub:view-change', function (event) {
+        if (event.detail.view === 'home') {
+            loadDashboard();
+        } else if (loadController) {
+            loadController.abort();
+            loadController = null;
+            els.loading.hidden = true;
+            DashboardUi.setLoading(els.dashboard, false);
+        }
     });
-
-    loadDashboard();
 })();

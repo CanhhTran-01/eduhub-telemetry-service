@@ -29,11 +29,12 @@ Sử dụng JavaScript thuần, không cần thư viện phụ thuộc.
         });
     }
 
-    async function getJson(url) {
+    async function getJson(url, options) {
         let res;
         try {
-            res = await fetch(url, { headers: { Accept: 'application/json' } });
-        } catch (_) {
+            res = await fetch(url, Object.assign({ headers: { Accept: 'application/json' } }, options));
+        } catch (error) {
+            if (error && error.name === 'AbortError') throw error;
             throw networkError();
         }
         if (!res.ok) throw await toApiError(res);

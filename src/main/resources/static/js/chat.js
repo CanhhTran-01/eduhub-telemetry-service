@@ -52,11 +52,12 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
         profileImageLarge: $('profile-image-large'), profileImageClose: $('profile-image-close')
     };
     const state = {
-        config: null, history: [], streaming: false, controller: null, stick: true, lastModel: '',
+        config: null, configLoading: false, history: [], streaming: false, controller: null, stick: true, lastModel: '',
         profile: { nickname: '', fullName: '', avatar: null }, profileAvatar: null, profileSaving: false
     };
     const toastTimers = new WeakMap();
     const MAX_AVATAR_BYTES = 1024 * 1024;
+    let configController = null;
 
     /* ---------- Markdown (bản rút gọn, ưu tiên escape để an toàn; có thể thay bằng marked + DOMPurify nếu cần bảng...) ---------- */
     function escapeHtml(s) {
@@ -311,15 +312,15 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
             els.send.title = 'Dừng'; els.send.setAttribute('aria-label', 'Dừng');
         } else {
             els.send.innerHTML = ICON.send;
-            els.send.disabled = !state.config || !els.input.value.trim();
+            els.send.disabled = state.configLoading || !state.config || !els.input.value.trim();
             els.send.title = 'Gửi'; els.send.setAttribute('aria-label', 'Gửi');
         }
     }
     function setStreaming(on) {
         state.streaming = on;
-        els.model.disabled = on || !state.config;
-        els.modelButton.disabled = on || !state.config;
-        els.think.disabled = on || !state.config;
+        els.model.disabled = on || state.configLoading || !state.config;
+        els.modelButton.disabled = on || state.configLoading || !state.config;
+        els.think.disabled = on || state.configLoading || !state.config;
         if (on) closeModelMenu();
         updateSendButton();
     }
@@ -560,7 +561,7 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
 
     /* ---------- Gắn sự kiện giao diện ---------- */
     function submit() {
-        if (state.streaming || !state.config) return;
+        if (state.streaming || state.configLoading || !state.config) return;
         const text = els.input.value.trim();
         if (!text) return;
         els.input.value = '';
@@ -572,9 +573,19 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
     }
 
     async function loadConfig() {
+        if (configController) configController.abort();
+        const controller = new AbortController();
+        configController = controller;
+        const selectedModel = state.config ? els.model.value : '';
+        const selectedThink = state.config ? els.think.checked : null;
+        state.configLoading = true;
+        els.modelButton.classList.add('is-loading');
+        els.modelButton.setAttribute('aria-busy', 'true');
+        setStreaming(state.streaming);
         clearErrors();
         try {
-            const cfg = await Api.getJson('/api/chat/models');
+            const cfg = await Api.getJson('/api/chat/models', { signal: controller.signal, cache: 'no-store' });
+            if (configController !== controller || controller.signal.aborted) return;
             const models = Array.isArray(cfg.models)
                 ? Array.from(new Set(cfg.models.filter(function (model) {
                     return typeof model === 'string' && model.trim();
@@ -592,15 +603,23 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
                 opt.value = m; opt.textContent = m;
                 els.model.appendChild(opt);
             });
-            els.model.value = defaultModel || models[0];
+            els.model.value = models.includes(selectedModel) ? selectedModel : defaultModel || models[0];
             els.modelLabel.textContent = els.model.value;
             renderModelOptions();
-            els.think.checked = cfg.thinkDefault;
+            els.think.checked = selectedThink === null ? cfg.thinkDefault : selectedThink;
             state.config = cfg;
-            setStreaming(false);
         } catch (e) {
+            if (configController !== controller || controller.signal.aborted) return;
             const err = e instanceof Api.ApiError ? e : new Api.ApiError({ code: 'E009' });
             showError(err, loadConfig);
+        } finally {
+            if (configController === controller) {
+                configController = null;
+                state.configLoading = false;
+                els.modelButton.classList.remove('is-loading');
+                els.modelButton.setAttribute('aria-busy', 'false');
+                setStreaming(state.streaming);
+            }
         }
     }
 
@@ -695,13 +714,22 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
     updateSendButton();
     setStreaming(false);
     function initializeChat() {
-        loadProfile();
-        loadConfig();
+        if (!state.streaming) {
+            loadProfile();
+            loadConfig();
+        }
         els.input.focus();
     }
-    if (document.body.classList.contains('is-dashboard')) {
-        window.addEventListener('eduhub:show-chat', initializeChat, { once: true });
-    } else {
-        initializeChat();
-    }
+    window.addEventListener('eduhub:view-change', function (event) {
+        if (event.detail.view === 'chat') {
+            initializeChat();
+        } else if (configController) {
+            configController.abort();
+            configController = null;
+            state.configLoading = false;
+            els.modelButton.classList.remove('is-loading');
+            els.modelButton.setAttribute('aria-busy', 'false');
+            setStreaming(state.streaming);
+        }
+    });
 })();
