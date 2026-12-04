@@ -23,10 +23,10 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @Slf4j
 @RequiredArgsConstructor
 public class ChatService {
-
     private final OllamaClient ollamaClient;
     private final OllamaConfig.OllamaProperties props;
     private final AiUsageLogService aiUsageLogService;
+    private final ModelLifecycleService modelLifecycleService;
 
     public ChatConfigResponse getConfig() {
         return new ChatConfigResponse(ollamaClient.listModels(), props.defaultModel(), props.thinkDefault());
@@ -38,8 +38,28 @@ public class ChatService {
         String model = request.model();
         String eventId = UUID.randomUUID().toString();
         Instant occurredAt = Instant.now();
+        requireModelExists(model, eventId, think, occurredAt);
+
+        List<OllamaClient.Message> messages = buildMessages(request);
+
+        SseEmitter emitter = new SseEmitter(props.sseTimeoutSeconds() * 1000L);
+        AtomicBoolean cancelled = new AtomicBoolean(false);
+        emitter.onCompletion(() -> cancelled.set(true));
+        emitter.onTimeout(() -> cancelled.set(true));
+        emitter.onError(e -> cancelled.set(true));
+
+        Thread.ofVirtual()
+                .name("chat-stream")
+                .start(() -> pump(emitter, cancelled, model, think, messages, path, eventId, occurredAt));
+        return emitter;
+    }
+
+    /** Đảm bảo model tồn tại trên Ollama, ghi usage lỗi nếu không hợp lệ. */
+    private void requireModelExists(String model, String eventId, boolean think, Instant occurredAt) {
         try {
-            if (!ollamaClient.listModels().contains(model)) throw new AppException(ErrorCode.MODEL_NOT_FOUND);
+            if (!ollamaClient.listModels().contains(model)) {
+                throw new AppException(ErrorCode.MODEL_NOT_FOUND);
+            }
         } catch (AppException e) {
             recordUsage(
                     eventId,
@@ -61,18 +81,6 @@ public class ChatService {
                     ErrorCode.INTERNAL_ERROR.getCode());
             throw e;
         }
-        List<OllamaClient.Message> messages = buildMessages(request);
-
-        SseEmitter emitter = new SseEmitter(props.sseTimeoutSeconds() * 1000L);
-        AtomicBoolean cancelled = new AtomicBoolean(false);
-        emitter.onCompletion(() -> cancelled.set(true));
-        emitter.onTimeout(() -> cancelled.set(true));
-        emitter.onError(e -> cancelled.set(true));
-
-        Thread.ofVirtual()
-                .name("chat-stream")
-                .start(() -> pump(emitter, cancelled, model, think, messages, path, eventId, occurredAt));
-        return emitter;
     }
 
     private void pump(
@@ -85,7 +93,16 @@ public class ChatService {
             String eventId,
             Instant occurredAt) {
         AtomicBoolean usageRecorded = new AtomicBoolean(false);
+        boolean modelAcquired = false;
         try {
+            modelAcquired = modelLifecycleService.beginStream(model, () -> !cancelled.get());
+            if (!modelAcquired) {
+                recordUsageOnce(
+                        usageRecorded, eventId, model, think, occurredAt, null, AiUsageLog.Status.CANCELLED, null);
+                log.info("Đã hủy yêu cầu chat đang chờ model: model={} suy_nghĩ={}", model, think);
+                completeQuietly(emitter);
+                return;
+            }
             send(emitter, cancelled, "meta", new ChatMeta(model, think));
             ollamaClient.streamChat(model, messages, think, new OllamaClient.StreamListener() {
                 @Override
@@ -103,7 +120,7 @@ public class ChatService {
                     recordUsageOnce(
                             usageRecorded, eventId, model, think, occurredAt, m, AiUsageLog.Status.SUCCESS, null);
                     log.info(
-                            "Trò chuyện hoàn tất: model={} suy_nghĩ={} token_đầu_vào={} token_đầu_ra={} token_mỗi_giây={}",
+                            "Trò chuyện hoàn tất: model={} thinking={} token_đầu_vào={} token_đầu_ra={} token_mỗi_giây={}",
                             model,
                             think,
                             m.promptTokens(),
@@ -154,6 +171,8 @@ public class ChatService {
             log.error("Luồng trò chuyện gặp lỗi bất ngờ: loại={}", e.getClass().getSimpleName());
             sendError(emitter, path, ErrorCode.INTERNAL_ERROR, ErrorCode.INTERNAL_ERROR.getMessage());
             completeQuietly(emitter);
+        } finally {
+            if (modelAcquired) modelLifecycleService.endStream(model);
         }
     }
 

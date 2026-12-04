@@ -1,6 +1,6 @@
 # EduHub Telemetry Service
 
-Ứng dụng web Spring Boot cung cấp giao diện chat streaming với các model Ollama và trang **AI Usage Monitoring** dành cho quản trị viên. Dashboard tổng hợp mức sử dụng AI theo thời gian, token, model, tính năng, nguồn và trạng thái; đồng thời hiển thị bảng xếp hạng người dùng/model và các request lỗi. Service cung cấp REST API cho chat, hồ sơ ứng dụng và truy vấn telemetry, lưu dữ liệu bằng H2, đồng thời yêu cầu API key cho các endpoint được bảo vệ.
+Ứng dụng web Spring Boot cung cấp giao diện chat streaming với các model Ollama và trang **AI Usage Monitoring** dành cho quản trị viên. Khi một yêu cầu chat dùng model khác model đang hoạt động, BE đợi các lượt chat hiện tại kết thúc, gỡ model cũ khỏi bộ nhớ rồi mới bắt đầu lượt mới. Dashboard tổng hợp mức sử dụng AI theo thời gian, token, model, tính năng, nguồn và trạng thái; đồng thời hiển thị bảng xếp hạng người dùng/model và các request lỗi. Service cung cấp REST API cho chat, hồ sơ ứng dụng và truy vấn telemetry, lưu dữ liệu bằng H2, đồng thời yêu cầu API key cho các endpoint được bảo vệ.
 
 ## API thống kê AI usage
 

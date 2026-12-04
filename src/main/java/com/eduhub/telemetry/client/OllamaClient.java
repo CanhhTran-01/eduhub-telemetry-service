@@ -85,6 +85,27 @@ public class OllamaClient {
         }
     }
 
+    public void unloadModel(String model) {
+        // keep_alive: 0 yêu cầu Ollama gỡ model khỏi bộ nhớ ngay.
+        Map<String, Object> body = Map.of("model", model, "keep_alive", 0);
+        try {
+            ollamaRestClient
+                    .post()
+                    .uri("/api/generate")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .exchange((request, response) -> {
+                        if (response.getStatusCode().value() == 404) throw new AppException(ErrorCode.MODEL_NOT_FOUND);
+                        if (response.getStatusCode().isError()) throw new AppException(ErrorCode.OLLAMA_ERROR);
+                        return null;
+                    });
+        } catch (ResourceAccessException e) {
+            throw translate(e);
+        } catch (RestClientException e) {
+            throw new AppException(ErrorCode.OLLAMA_ERROR, "Không thể gỡ model khỏi bộ nhớ Ollama", e);
+        }
+    }
+
     /**
      * Xử lý một lượt trò chuyện theo cơ chế truyền dữ liệu liên tục.
      * Chờ đến khi hoàn tất hoặc bị hủy; ngừng đọc dữ liệu (đóng kết nối) khi bị hủy.

@@ -18,6 +18,7 @@ import com.eduhub.telemetry.specification.AiUsageLogSpecification;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.NonNull;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.data.domain.Page;
@@ -32,7 +33,7 @@ public class AiUsageLogService implements ApplicationRunner {
     private final AiUsageLogRepository repository;
 
     @Override
-    public void run(ApplicationArguments args) {
+    public void run(@NonNull ApplicationArguments args) {
         repository.normalizeLegacyChatSources();
     }
 
