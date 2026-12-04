@@ -455,6 +455,7 @@ body.is-dashboard .app-sidebar {
 .ref-page .usage-button-quiet { cursor: pointer; }
 .ref-page .usage-kpi { min-height: 0; padding: 16px 18px; }
 .ref-page .usage-section { margin: 0 0 14px; padding: 16px 18px; }
+.ref-page .usage-errors-section { padding-bottom: 0; }
 .ref-page .usage-rankings-section { padding: 0; }
 .ref-page .usage-tabs { gap: 6px; border: 0; overflow-x: auto; }
 .ref-page .usage-tab { border: 1px solid var(--ref-line); border-radius: 10px; padding: 8px 11px; background: var(--ref-card); color: var(--ref-muted); font-size: 13px; }
@@ -474,8 +475,8 @@ body.is-dashboard .app-sidebar {
 .ref-page .usage-trend-chart { height: auto; min-height: 0; }
 .ref-page .usage-error-table { min-width: 800px; }
 .ref-page .usage-log-tabs { margin: 0 0 10px; }
-.ref-page .usage-pagination { border-top: 1px solid var(--ref-line); color: var(--ref-muted); }
-.ref-page .usage-page-button { border-color: var(--ref-line); background: var(--ref-card); color: var(--ref-text); }
+.ref-page .usage-pagination { border-top: 1px solid var(--ref-line); padding: 6px 1rem; color: var(--ref-muted); }
+.ref-page .usage-page-button { width: 28px; height: 28px; border-color: var(--ref-line); background: var(--ref-card); color: var(--ref-text); }
 .ref-page .usage-page-button:disabled { color: #666; }
 
 .ref-page [hidden] { display: none !important; }
