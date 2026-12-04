@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @Service
@@ -233,9 +234,12 @@ public class ChatService {
     private void send(SseEmitter emitter, AtomicBoolean cancelled, String event, Object payload) {
         try {
             emitter.send(SseEmitter.event().name(event).data(payload, MediaType.APPLICATION_JSON));
-        } catch (IOException | IllegalStateException e) {
+        } catch (AsyncRequestNotUsableException e) {
             cancelled.set(true);
             throw new StreamAbortedException();
+        } catch (IOException | IllegalStateException e) {
+            cancelled.set(true);
+            throw new AppException(ErrorCode.SSE_ERROR, "Lỗi khi gửi sự kiện SSE", e);
         }
     }
 
@@ -244,6 +248,8 @@ public class ChatService {
             emitter.send(SseEmitter.event()
                     .name("error")
                     .data(ApiResponse.<Void>error(code, message, path), MediaType.APPLICATION_JSON));
+        } catch (AsyncRequestNotUsableException ignored) {
+            // Client đã ngắt kết nối; không thể gửi thêm sự kiện SSE.
         } catch (IOException | IllegalStateException ignored) {
             // Kết nối phía người dùng đã đóng.
         }

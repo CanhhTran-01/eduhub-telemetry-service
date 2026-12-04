@@ -15,7 +15,8 @@ public enum ErrorCode {
     OLLAMA_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "Không thể kết nối tới Ollama", "E006"),
     OLLAMA_TIMEOUT(HttpStatus.GATEWAY_TIMEOUT, "Ollama phản hồi quá thời gian chờ", "E007"),
     OLLAMA_ERROR(HttpStatus.BAD_GATEWAY, "Ollama trả về lỗi", "E008"),
-    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Đã xảy ra lỗi không mong muốn", "E009");
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Đã xảy ra lỗi không mong muốn", "E009"),
+    SSE_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Lỗi khi gửi sự kiện SSE", "E010");
 
     private final HttpStatus status;
     private final String message;

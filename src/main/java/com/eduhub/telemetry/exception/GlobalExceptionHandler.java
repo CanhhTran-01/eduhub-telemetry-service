@@ -12,6 +12,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -67,6 +68,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleNotFound(HttpServletRequest req) {
         return ApiResponse.<Void>error(ErrorCode.RESOURCE_NOT_FOUND, req.getRequestURI())
                 .toResponseEntity();
+    }
+
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void handleAsyncRequestNotUsable(AsyncRequestNotUsableException e, HttpServletRequest req) {
+        // Client đã hủy SSE hoặc đóng kết nối; response không còn dùng được để ghi JSON lỗi.
+        log.info("Client đã ngắt kết nối SSE: path={}", req.getRequestURI());
     }
 
     @ExceptionHandler(Exception.class)
