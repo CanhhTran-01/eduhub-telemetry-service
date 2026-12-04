@@ -35,6 +35,11 @@
         alert: $('usage-dashboard-alert'),
         loading: $('usage-dashboard-loading'),
         trendChart: $('usage-trend-chart'),
+        trendWrap: $('usage-chart-wrap'),
+        trendTooltip: $('usage-trend-tooltip'),
+        tooltipDate: $('usage-tooltip-date'),
+        tooltipRequests: $('usage-tooltip-requests'),
+        tooltipErrors: $('usage-tooltip-errors'),
         breakdownChart: $('usage-breakdown-chart'),
         breakdownLegend: $('usage-breakdown-legend'),
         usersBody: $('top-users-body'),
@@ -55,6 +60,7 @@
         catalog: { models: new Set(), features: new Set(), sources: new Set() },
         loading: false
     };
+    let activeTrendPoint = null;
 
     function number(value) {
         const parsed = Number(value);
@@ -66,7 +72,12 @@
     }
 
     function formatCompact(value) {
-        return new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(number(value));
+        return DashboardUi.formatCompact(number(value));
+    }
+
+    function formatChartTick(value) {
+        return value >= 1e6 ? (value / 1e6).toFixed(1) + 'M'
+            : value >= 1e3 ? (value / 1e3).toFixed(1) + 'K' : String(Math.round(value));
     }
 
     function formatDuration(value) {
@@ -136,6 +147,7 @@
     }
 
     function setLoading(loading) {
+        if (loading) hideTrendTooltip();
         state.loading = loading;
         els.loading.hidden = !loading;
         els.form.querySelectorAll('button').forEach(function (button) { button.disabled = loading; });
@@ -194,6 +206,12 @@
             ? 'Trung bình mỗi yêu cầu'
             : Number(summary.averageTokensPerSecond).toFixed(1) + ' token / giây';
         $('kpi-error-note').textContent = formatNumber(unsuccessful) + ' yêu cầu chưa thành công';
+        const hasRequests = total > 0;
+        DashboardUi.setEmptyState([$('kpi-requests'), $('kpi-requests-note')], !hasRequests);
+        DashboardUi.setEmptyState([$('kpi-tokens'), $('kpi-tokens-note')], !hasRequests);
+        DashboardUi.setEmptyState([$('kpi-error-rate'), $('kpi-error-note')], !hasRequests);
+        DashboardUi.setEmptyState([$('kpi-duration'), $('kpi-duration-note')],
+            !hasRequests || summary.averageTotalDurationMs == null || !Number.isFinite(Number(summary.averageTotalDurationMs)));
     }
 
     function dateKey(instant, interval) {
@@ -218,6 +236,16 @@
 
     function mergeTrends(requests, errors, interval) {
         const data = new Map();
+        if (interval === 'DAY' && state.filters && state.filters.from && state.filters.to) {
+            const date = new Date(state.filters.from + 'T00:00:00Z');
+            const end = new Date(state.filters.to + 'T00:00:00Z');
+            while (date <= end) {
+                const bucket = date.toISOString();
+                const key = dateKey(bucket, interval);
+                data.set(key, { key: key, bucket: bucket, requests: 0, tokens: 0, errors: 0 });
+                date.setUTCDate(date.getUTCDate() + 1);
+            }
+        }
         (requests || []).forEach(function (item) {
             const key = dateKey(item.bucket, interval);
             data.set(key, {
@@ -247,6 +275,7 @@
     function chartLabel(instant, interval) {
         const date = new Date(instant);
         if (!Number.isFinite(date.getTime())) return String(instant);
+        if (interval === 'DAY') return date.getDate() + '/' + (date.getMonth() + 1);
         const options = interval === 'HOUR'
             ? { month: 'short', day: 'numeric', hour: 'numeric' }
             : interval === 'MONTH'
@@ -255,64 +284,140 @@
         return new Intl.DateTimeFormat('vi-VN', options).format(date);
     }
 
+    function hideTrendTooltip() {
+        els.trendTooltip.hidden = true;
+        if (activeTrendPoint) {
+            activeTrendPoint.classList.remove('is-active');
+            activeTrendPoint.removeAttribute('aria-describedby');
+            activeTrendPoint = null;
+        }
+    }
+
+    function showTrendTooltip(target, item, interval, series) {
+        hideTrendTooltip();
+        activeTrendPoint = target;
+        target.classList.add('is-active');
+        target.setAttribute('aria-describedby', els.trendTooltip.id);
+        els.tooltipDate.textContent = chartLabel(item.bucket, interval);
+        els.tooltipRequests.textContent = formatNumber(item.requests);
+        els.tooltipErrors.textContent = formatNumber(item.errors);
+        els.trendTooltip.dataset.series = series;
+        els.trendTooltip.hidden = false;
+
+        const wrap = els.trendWrap.getBoundingClientRect();
+        const card = els.trendWrap.closest('.ref-card').getBoundingClientRect();
+        const point = target.querySelector('.usage-point').getBoundingClientRect();
+        const tooltip = els.trendTooltip.getBoundingClientRect();
+        const minLeft = card.left + 10 - wrap.left;
+        const maxLeft = card.right - 10 - wrap.left - tooltip.width;
+        let desiredLeft = point.left + point.width / 2 - wrap.left - tooltip.width / 2;
+        const above = point.top - wrap.top - tooltip.height - 12;
+        const below = point.bottom - wrap.top + 12;
+        const minTop = card.top + 10 - wrap.top;
+        const maxTop = card.bottom - 10 - wrap.top - tooltip.height;
+        let desiredTop = above;
+        if (above < 0) {
+            const rightSide = point.right - wrap.left + 12;
+            const leftSide = point.left - wrap.left - tooltip.width - 12;
+            if (below <= maxTop) desiredTop = below;
+            else if (rightSide <= maxLeft || leftSide >= minLeft) {
+                desiredLeft = rightSide <= maxLeft ? rightSide : leftSide;
+                desiredTop = point.top + point.height / 2 - wrap.top - tooltip.height / 2;
+            } else desiredTop = above >= minTop ? above : below;
+        }
+        els.trendTooltip.style.left = Math.max(minLeft, Math.min(desiredLeft, maxLeft)) + 'px';
+        els.trendTooltip.style.top = Math.max(minTop, Math.min(desiredTop, maxTop)) + 'px';
+    }
+
     function renderTrendChart(requests, errors, interval) {
-        const points = mergeTrends(requests, errors, interval);
+        hideTrendTooltip();
+        const dailyPoints = mergeTrends(requests, errors, interval);
+        const step = interval === 'DAY' && dailyPoints.length > 14 ? 2 : 1;
+        const points = [];
+        const bucketCount = Math.ceil(dailyPoints.length / step);
+        dailyPoints.forEach(function (point, index) {
+            const bucketIndex = bucketCount - 1 - Math.floor((dailyPoints.length - 1 - index) / step);
+            const bucket = points[bucketIndex] || { requests: 0, errors: 0 };
+            bucket.bucket = point.bucket;
+            bucket.requests += point.requests;
+            bucket.errors += point.errors;
+            points[bucketIndex] = bucket;
+        });
+        $('u-int').textContent = step === 2 ? 'mỗi 2 ngày' : 'theo ngày';
         const svg = els.trendChart;
         svg.replaceChildren();
-        if (!points.length) {
-            svg.appendChild(svgNode('text', { x: 480, y: 170, 'text-anchor': 'middle', class: 'usage-chart-empty' }, 'Chưa có dữ liệu trong khoảng thời gian này'));
-            return;
-        }
+        const empty = !points.some(function (point) { return point.requests > 0 || point.errors > 0; });
+        DashboardUi.setEmptyState([svg.closest('.usage-chart-wrap'),
+            els.dashboard.querySelector('.usage-trend-legend'), $('u-int')], empty);
+        if (empty) return;
 
-        const width = 960;
-        const height = 340;
-        const left = 48;
-        const right = 14;
-        const top = 18;
-        const bottom = 42;
+        const width = 520;
+        const height = 190;
+        const left = 34;
+        const right = 16;
+        const top = 8;
+        const bottom = 22;
         const plotWidth = width - left - right;
         const plotHeight = height - top - bottom;
-        const maxRequests = Math.max(0, ...points.map(function (item) { return item.requests; }));
-        const axisMax = Math.max(1, maxRequests);
+        const axisMax = Math.max(1, ...points.map(function (item) { return Math.max(item.requests, item.errors); }));
 
-        for (let tick = 0; tick <= 4; tick++) {
-            const ratio = tick / 4;
+        for (let tick = 0; tick <= 3; tick++) {
+            const ratio = tick / 3;
             const y = top + ratio * plotHeight;
             svg.appendChild(svgNode('line', {
                 x1: left, y1: y, x2: width - right, y2: y, class: 'usage-chart-grid'
             }));
             svg.appendChild(svgNode('text', {
-                x: left - 9, y: y + 4, 'text-anchor': 'end', class: 'usage-chart-axis'
-            }, formatNumber(Math.ceil(maxRequests * (1 - ratio)))));
+                x: 0, y: y + 4, class: 'usage-chart-axis'
+            }, formatChartTick(axisMax * (1 - ratio))));
         }
-        const groupWidth = plotWidth / points.length;
-        const seriesWidth = Math.min(24, groupWidth * .31);
-        const gap = Math.min(7, groupWidth * .08);
+        const pointX = function (index) {
+            return left + (points.length === 1 ? plotWidth / 2 : index * plotWidth / (points.length - 1));
+        };
+        [
+            { key: 'requests', label: 'Yêu cầu' },
+            { key: 'errors', label: 'Lỗi' }
+        ].forEach(function (series) {
+            const coordinates = points.map(function (item, index) {
+                return { x: pointX(index), y: top + plotHeight * (1 - item[series.key] / axisMax), item: item };
+            });
+            const path = coordinates.map(function (point, index) {
+                return (index === 0 ? 'M' : 'L') + point.x + ' ' + point.y;
+            }).join(' ');
+            svg.appendChild(svgNode('path', { d: path, class: 'usage-line-' + series.key }));
+            coordinates.forEach(function (point) {
+                const target = svgNode('g', {
+                    class: 'usage-point-target usage-point-target-' + series.key,
+                    tabindex: 0,
+                    'aria-label': chartLabel(point.item.bucket, interval) + ' · ' +
+                        series.label + ': ' + formatNumber(point.item[series.key])
+                });
+                target.appendChild(svgNode('circle', {
+                    cx: point.x, cy: point.y, r: 9, class: 'usage-point-hit'
+                }));
+                const marker = svgNode('circle', {
+                    cx: point.x, cy: point.y, r: 3, class: 'usage-point usage-point-' + series.key
+                });
+                target.appendChild(marker);
+                const show = function () { showTrendTooltip(target, point.item, interval, series.key); };
+                target.addEventListener('pointerenter', show);
+                target.addEventListener('pointerleave', function () {
+                    if (document.activeElement !== target) hideTrendTooltip();
+                });
+                target.addEventListener('focus', show);
+                target.addEventListener('blur', hideTrendTooltip);
+                target.addEventListener('click', show);
+                target.addEventListener('keydown', function (event) {
+                    if (event.key === 'Escape') hideTrendTooltip();
+                });
+                svg.appendChild(target);
+            });
+        });
         const labelStep = Math.max(1, Math.ceil(points.length / 7));
         points.forEach(function (item, index) {
-            const center = left + index * groupWidth + groupWidth / 2;
-            const requestHeight = plotHeight * item.requests / axisMax;
-            const errorHeight = plotHeight * item.errors / axisMax;
-            const baseY = top + plotHeight;
-            svg.appendChild(svgNode('rect', {
-                x: center - seriesWidth - gap / 2,
-                y: baseY - requestHeight,
-                width: seriesWidth,
-                height: requestHeight,
-                rx: 3,
-                class: 'usage-chart-bar-requests'
-            }));
-            svg.appendChild(svgNode('rect', {
-                x: center + gap / 2,
-                y: baseY - errorHeight,
-                width: seriesWidth,
-                height: errorHeight,
-                rx: 3,
-                class: 'usage-chart-bar-errors'
-            }));
             if (index % labelStep === 0 || index === points.length - 1) {
                 svg.appendChild(svgNode('text', {
-                    x: center, y: height - 14, 'text-anchor': 'middle', class: 'usage-chart-axis'
+                    x: pointX(index), y: height - 6, 'text-anchor': 'middle', class: 'usage-chart-axis'
                 }, chartLabel(item.bucket, interval)));
             }
         });
@@ -326,13 +431,8 @@
         const max = groups.length ? number(groups[0].requestCount) : 1;
         els.breakdownChart.replaceChildren();
         els.breakdownLegend.replaceChildren();
-        if (!groups.length) {
-            const empty = document.createElement('p');
-            empty.className = 'usage-breakdown-empty';
-            empty.textContent = 'Chưa có dữ liệu cho nhóm này';
-            els.breakdownChart.appendChild(empty);
-            return;
-        }
+        DashboardUi.setEmptyState(els.breakdownChart, !groups.length);
+        if (!groups.length) return;
         groups.forEach(function (item) {
             const value = number(item.requestCount);
             const row = document.createElement('div');
@@ -362,16 +462,6 @@
         }).slice(0, 5);
     }
 
-    function renderEmptyRow(body, colspan, message) {
-        const row = document.createElement('tr');
-        const cell = document.createElement('td');
-        cell.colSpan = colspan;
-        cell.className = 'usage-table-empty';
-        cell.textContent = message;
-        row.appendChild(cell);
-        body.replaceChildren(row);
-    }
-
     function addTextCell(row, value, className, title) {
         const cell = document.createElement('td');
         if (className) cell.className = className;
@@ -391,13 +481,8 @@
 
     function renderRankingBars(container, groups) {
         container.replaceChildren();
-        if (!groups.length) {
-            const empty = document.createElement('p');
-            empty.className = 'usage-breakdown-empty';
-            empty.textContent = 'Chưa có dữ liệu cho bộ lọc này.';
-            container.appendChild(empty);
-            return;
-        }
+        DashboardUi.setEmptyState(container, !groups.length);
+        if (!groups.length) return;
         const max = number(groups[0].requestCount) || 1;
         groups.forEach(function (item) {
             const row = document.createElement('div');
@@ -432,10 +517,17 @@
         const total = number(page && page.totalElements);
         const totalPages = number(page && page.totalPages);
         const currentPage = number(page && page.page);
-        const emptyMessage = state.logMode === 'errors'
-            ? 'Không có yêu cầu chưa thành công khớp với bộ lọc.'
-            : 'Không có bản ghi khớp với bộ lọc.';
-        if (!items.length) renderEmptyRow(els.errorsBody, 8, emptyMessage);
+        if (!items.length) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 8;
+            cell.className = 'usage-table-empty';
+            cell.textContent = state.logMode === 'errors'
+                ? 'Không có lỗi khớp với bộ lọc.'
+                : 'Không có bản ghi khớp với bộ lọc.';
+            row.appendChild(cell);
+            els.errorsBody.replaceChildren(row);
+        }
         else {
             const rows = items.map(function (item) {
                 const row = document.createElement('tr');
@@ -463,7 +555,7 @@
         }
         els.errorPageInfo.textContent = total
             ? 'Trang ' + (currentPage + 1) + ' / ' + Math.max(totalPages, 1) + ' · ' + formatNumber(total) + ' bản ghi'
-            : 'Không có bản ghi';
+            : '0 bản ghi';
         els.errorPrev.disabled = !total || currentPage <= 0 || state.loading;
         els.errorNext.disabled = !total || currentPage + 1 >= totalPages || state.loading;
         els.allLogsTab.classList.toggle('is-active', state.logMode === 'all');
@@ -584,6 +676,7 @@
     }
 
     function activateView(view) {
+        hideTrendTooltip();
         const home = view === 'home';
         const usage = view === 'usage';
         document.body.classList.toggle('is-dashboard', view !== 'chat');
@@ -603,6 +696,11 @@
         }
     }
 
+    els.dashboard.addEventListener('scroll', hideTrendTooltip, { passive: true });
+    els.dashboard.addEventListener('pointerdown', function (event) {
+        if (!event.target.closest('.usage-point-target')) hideTrendTooltip();
+    });
+    window.addEventListener('resize', hideTrendTooltip);
     els.homeNav.addEventListener('click', function () { activateView('home'); });
     els.chatNav.addEventListener('click', function () { activateView('chat'); });
     els.usageNav.addEventListener('click', function () { activateView('usage'); });

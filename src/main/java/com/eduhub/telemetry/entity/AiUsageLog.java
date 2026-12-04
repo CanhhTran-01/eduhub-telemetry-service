@@ -58,7 +58,7 @@ public class AiUsageLog {
     @Column(name = "status", nullable = false, length = 20)
     private Status status;
 
-    /** Mã lỗi (E001–E009) hoặc nội dung mô tả ngắn an toàn, không chứa prompt/response. */
+    /** Mã lỗi hoặc nội dung mô tả ngắn an toàn, không chứa prompt/response. */
     @Column(name = "error_message", length = 500)
     private String errorMessage;
 
@@ -76,6 +76,7 @@ public class AiUsageLog {
     @PrePersist
     void onCreate() {
         if (receivedAt == null) receivedAt = Instant.now();
+        if ("SELF".equals(source) && (userId == null || userId.isBlank())) userId = "CT080107";
     }
 
     @AllArgsConstructor

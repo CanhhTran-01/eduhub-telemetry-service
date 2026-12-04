@@ -80,7 +80,7 @@
 .usage-line-requests { stroke: #3974dc; }
 .usage-line-tokens { stroke: #8c6ce0; }
 .usage-line-errors { stroke: #df7063; stroke-width: 2; stroke-dasharray: 5 5; }
-.usage-point { stroke: #fff; stroke-width: 2; cursor: crosshair; }
+.usage-point { stroke: #fff; stroke-width: 2; cursor: pointer; }
 .usage-point-requests { fill: #3974dc; }
 .usage-point-tokens { fill: #8c6ce0; }
 .usage-point-errors { fill: #df7063; }
@@ -299,7 +299,7 @@
     .usage-trend-chart { height: 205px; }
 }
 
-/* Shared dashboard styling follows docs/ai-usage-html. */
+/* Shared dashboard styling follows docs/ai-usage.html. */
 body.is-dashboard { --ref-line: #35302e; --ref-side: #201d1c; }
 body.is-dashboard .app-sidebar {
     border-color: var(--ref-line);
@@ -326,9 +326,10 @@ body.is-dashboard .app-sidebar {
 .ref-page-header { display: block; margin: 0 0 22px; }
 .ref-page-header h1 { margin: 0 0 4px; color: var(--ref-text); font-size: 22px; font-weight: 600; letter-spacing: 0; line-height: 1.5; }
 .ref-page-header p { margin: 0; color: var(--ref-muted); font-size: 14px; }
-.ref-grid { display: grid; gap: 14px; }
-.ref-g4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 14px; }
-.ref-g2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); margin-bottom: 14px; }
+.ref-page .ref-grid { display: grid; gap: 14px; }
+.ref-page .ref-g4 { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 14px; }
+.ref-page .ref-g2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); margin-bottom: 14px; }
+.ref-page .ref-g2 > .usage-section { margin-bottom: 0; }
 .ref-card {
     min-width: 0;
     border: 1px solid var(--ref-line);
@@ -348,11 +349,59 @@ body.is-dashboard .app-sidebar {
 .ref-page .home-link { color: var(--ref-accent); font-size: 13px; }
 .ref-page .home-chart-wrap { min-height: 0; }
 .ref-page .home-trend-chart { min-height: 0; height: auto; }
-.ref-page .home-chart-grid, .ref-page .usage-chart-grid { stroke: var(--ref-line); }
-.ref-page .home-chart-axis, .ref-page .usage-chart-axis { fill: var(--ref-muted); }
-.ref-page .home-chart-bar { fill: var(--ref-accent); }
-.ref-page .usage-chart-bar-requests { fill: var(--ref-accent); }
-.ref-page .home-chart-error-bar, .ref-page .usage-chart-bar-errors { fill: var(--ref-error); }
+.ref-page .home-chart-grid, .ref-page .usage-chart-grid { stroke: var(--ref-line); stroke-width: 1; }
+.ref-page .home-chart-axis, .ref-page .usage-chart-axis { fill: var(--ref-muted); font-size: 10px; }
+.ref-page .home-chart-bar, .ref-page .usage-chart-bar-requests { fill: var(--ref-accent); opacity: .85; }
+.ref-page .home-chart-error-bar, .ref-page .usage-chart-bar-errors { fill: var(--ref-error); opacity: 1; }
+.ref-page .usage-line-requests { stroke: var(--ref-accent); }
+.ref-page .usage-line-errors { stroke: var(--ref-error); }
+.ref-page .usage-point { stroke: var(--ref-card); stroke-width: 1.5; }
+.ref-page .usage-point-requests { fill: var(--ref-accent); }
+.ref-page .usage-point-errors { fill: var(--ref-error); }
+.ref-page .usage-point-target { cursor: pointer; outline: none; }
+.ref-page .usage-point-target-requests { color: var(--ref-accent); }
+.ref-page .usage-point-target-errors { color: var(--ref-error); }
+.ref-page .usage-point-hit { fill: transparent; stroke: none; cursor: pointer; pointer-events: all; }
+.ref-page .usage-point-target.is-active .usage-point,
+.ref-page .usage-point-target:focus-visible .usage-point {
+    r: 4.5;
+    stroke-width: 2;
+    filter: drop-shadow(0 0 3px currentColor);
+}
+.ref-page .usage-chart-tooltip {
+    position: absolute;
+    z-index: 5;
+    width: 196px;
+    max-width: calc(100% - 16px);
+    border: 1px solid color-mix(in srgb, var(--ref-accent) 24%, var(--ref-line));
+    border-radius: 12px;
+    padding: 8px;
+    background: color-mix(in srgb, var(--ref-card) 96%, var(--ref-text));
+    color: var(--ref-text);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+    font-size: 13px;
+    line-height: 1.5;
+    pointer-events: none;
+}
+.ref-page .usage-chart-tooltip-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    border-bottom: 1px solid var(--ref-line);
+    padding: 3px 7px 9px;
+    color: var(--ref-muted);
+    font-size: 12px;
+}
+.ref-page .usage-chart-tooltip-header strong { color: var(--ref-text); font-size: 13px; font-weight: 600; }
+.ref-page .usage-chart-tooltip-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-radius: 6px; padding: 5px 7px; }
+.ref-page .usage-chart-tooltip-row > span { display: inline-flex; align-items: center; gap: 7px; }
+.ref-page .usage-chart-tooltip-row i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.ref-page .usage-chart-tooltip-requests i { color: var(--ref-accent); }
+.ref-page .usage-chart-tooltip-errors i { color: var(--ref-error); }
+.ref-page .usage-chart-tooltip-row strong { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ref-page .usage-chart-tooltip[data-series="requests"] .usage-chart-tooltip-requests { background: color-mix(in srgb, var(--ref-accent) 12%, transparent); }
+.ref-page .usage-chart-tooltip[data-series="errors"] .usage-chart-tooltip-errors { background: color-mix(in srgb, var(--ref-error) 12%, transparent); }
 .ref-page .home-status-row { grid-template-columns: minmax(80px, 1.2fr) 3fr auto; gap: 10px; padding: 6px 0; color: var(--ref-text); font-size: 13px; }
 .ref-page .home-status-row strong { color: var(--ref-muted); font-size: 13px; font-weight: 400; }
 .ref-page .home-status-track, .ref-page .home-ranking-track { height: 8px; background: var(--ref-line); }
@@ -416,7 +465,11 @@ body.is-dashboard .app-sidebar {
 .ref-page .usage-breakdown-swatch { display: none; }
 .ref-page .usage-breakdown-name { color: var(--ref-text); font-size: 13px; }
 .ref-page .usage-breakdown-value { min-width: 48px; color: var(--ref-muted); font-size: 13px; font-weight: 400; text-align: right; }
-.ref-page .usage-trend-legend { margin: 0 0 6px; color: var(--ref-muted); }
+.ref-page .usage-trend-legend { gap: 14px; margin: 0 0 6px; color: var(--ref-muted); font-size: 12px; }
+.ref-page .usage-trend-legend span { gap: 5px; }
+.ref-page .legend-dot { width: 20px; height: 0; border-top: 2.5px solid; border-radius: 0; background: transparent; }
+.ref-page .legend-requests { color: var(--ref-accent); }
+.ref-page .legend-errors { border-top: 2px dashed; color: var(--ref-error); }
 .ref-page .usage-chart-wrap { min-height: 0; }
 .ref-page .usage-trend-chart { height: auto; min-height: 0; }
 .ref-page .usage-error-table { min-width: 800px; }
@@ -424,6 +477,27 @@ body.is-dashboard .app-sidebar {
 .ref-page .usage-pagination { border-top: 1px solid var(--ref-line); color: var(--ref-muted); }
 .ref-page .usage-page-button { border-color: var(--ref-line); background: var(--ref-card); color: var(--ref-text); }
 .ref-page .usage-page-button:disabled { color: #666; }
+
+.ref-page [hidden] { display: none !important; }
+.ref-page .ref-card.has-no-data { position: relative; min-height: 180px; }
+.ref-page .home-main-grid > .has-no-data,
+.ref-page .usage-overview-grid > .has-no-data { min-height: 260px; }
+.ref-page .home-kpi.has-no-data,
+.ref-page .usage-kpi.has-no-data { min-height: 112px; }
+.ref-page .dashboard-empty-state {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(100% - 36px);
+    margin: 0;
+    transform: translate(-50%, -50%);
+    color: var(--ref-muted);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: center;
+    pointer-events: none;
+}
 
 @media (prefers-color-scheme: light) {
     :root:not([data-theme="dark"]) body.is-dashboard { --ref-line: #e2dcd8; --ref-side: #efebe8; }
@@ -447,7 +521,7 @@ body.is-dashboard .app-sidebar {
 }
 @media (max-width: 620px) {
     .ref-page { padding: 20px 12px 32px; }
-    .ref-g2 { grid-template-columns: 1fr; }
+    .ref-page .ref-g2 { grid-template-columns: 1fr; }
     .ref-card { padding: 14px; }
     .ref-page .usage-control { min-width: 0; }
     .ref-page .ref-filters .usage-field { flex: 1 1 130px; }

@@ -29,7 +29,12 @@
     }
 
     function formatCompact(value) {
-        return new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(number(value));
+        return DashboardUi.formatCompact(number(value));
+    }
+
+    function formatChartTick(value) {
+        return value >= 1e6 ? (value / 1e6).toFixed(1) + 'M'
+            : value >= 1e3 ? (value / 1e3).toFixed(1) + 'K' : String(Math.round(value));
     }
 
     function localDateValue(date) {
@@ -78,49 +83,47 @@
             const point = pointByDate.get(localDateValue(new Date(item.bucket)));
             if (point) point.requests = number(item.requestCount);
         });
-        const width = 720;
-        const height = 260;
-        const left = 44;
-        const right = 12;
-        const top = 14;
-        const bottom = 38;
+        const empty = !points.some(function (point) { return point.requests > 0; });
+        DashboardUi.setEmptyState(svg.closest('.home-chart-wrap'), empty);
+        if (empty) return;
+        // Keep the SVG coordinates and bar spacing identical to docs/ai-usage.html.
+        const width = 520;
+        const height = 190;
+        const left = 34;
+        const top = 8;
+        const bottom = 22;
         const plotHeight = height - top - bottom;
         const maxValue = Math.max(1, ...points.map(function (point) { return point.requests; }));
-        for (let tick = 0; tick <= 4; tick++) {
-            const y = top + plotHeight * tick / 4;
+        for (let tick = 0; tick <= 3; tick++) {
+            const y = top + plotHeight * tick / 3;
             svg.appendChild(svgNode('line', {
-                x1: left, y1: y, x2: width - right, y2: y, class: 'home-chart-grid'
+                x1: left, y1: y, x2: width, y2: y, class: 'home-chart-grid'
             }));
             svg.appendChild(svgNode('text', {
-                x: left - 8, y: y + 4, 'text-anchor': 'end', class: 'home-chart-axis'
-            }, formatCompact(Math.round(maxValue * (1 - tick / 4)))));
+                x: 0, y: y + 4, class: 'home-chart-axis'
+            }, formatChartTick(maxValue * (1 - tick / 3))));
         }
 
-        const groupWidth = (width - left - right) / points.length;
+        const groupWidth = (width - left) / points.length;
         points.forEach(function (point, index) {
-            const x = left + index * groupWidth + groupWidth * .2;
-            const barWidth = groupWidth * .28;
+            const x = left + index * groupWidth + groupWidth * .18;
+            const barWidth = groupWidth * .64;
             const barHeight = plotHeight * point.requests / maxValue;
             svg.appendChild(svgNode('rect', {
                 x: x, y: top + plotHeight - barHeight, width: barWidth, height: barHeight,
-                rx: 4, class: 'home-chart-bar'
+                rx: 3, class: 'home-chart-bar'
             }));
             svg.appendChild(svgNode('text', {
-                x: x + groupWidth * .3, y: height - 12, 'text-anchor': 'middle', class: 'home-chart-axis'
-            }, new Intl.DateTimeFormat('vi-VN', { day: 'numeric', month: 'numeric' }).format(point.date)));
+                x: x + barWidth / 2, y: height - 6, 'text-anchor': 'middle', class: 'home-chart-axis'
+            }, point.date.getDate() + '/' + (point.date.getMonth() + 1)));
         });
     }
 
     function renderRankings(container, groups, type) {
         container.replaceChildren();
         const items = (groups || []).slice(0, 5);
-        if (!items.length) {
-            const empty = document.createElement('p');
-            empty.className = 'home-empty';
-            empty.textContent = 'Chưa có dữ liệu trong khoảng thời gian này.';
-            container.appendChild(empty);
-            return;
-        }
+        DashboardUi.setEmptyState(container, !items.length);
+        if (!items.length) return;
         const maxRequests = Math.max(1, ...items.map(function (item) { return number(item.requestCount); }));
         items.forEach(function (item) {
             const row = document.createElement('div');
@@ -223,6 +226,12 @@
                 ? (unsuccessful / number(summary.totalRequests) * 100).toFixed(1) + '%'
                 : '0.0%';
             $('home-unsuccessful-note').textContent = formatNumber(unsuccessful) + ' yêu cầu chưa thành công';
+            const hasRequests = number(summary.totalRequests) > 0;
+            DashboardUi.setEmptyState([$('home-total-requests'), $('home-total-requests-note')], !hasRequests);
+            DashboardUi.setEmptyState([$('home-total-tokens'), $('home-total-tokens-note')], !hasRequests);
+            DashboardUi.setEmptyState([$('home-unsuccessful-rate'), $('home-unsuccessful-note')], !hasRequests);
+            DashboardUi.setEmptyState([$('home-average-duration'), $('home-average-speed')],
+                !hasRequests || summary.averageTotalDurationMs == null || !Number.isFinite(Number(summary.averageTotalDurationMs)));
             renderTrend(results[1]);
             renderRankings(els.models, results[2], 'model');
             renderRankings(els.users, results[3], 'user');
