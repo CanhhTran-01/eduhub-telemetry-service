@@ -22,8 +22,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(AppException.class)
     public ResponseEntity<ApiResponse<Void>> handleApp(AppException e, HttpServletRequest req) {
-        // log code + path only
-        log.warn("AppException: code={} path={}", e.getErrorCode().getCode(), req.getRequestURI());
+        // Chỉ ghi mã lỗi và đường dẫn, không ghi nội dung yêu cầu.
+        log.warn("Lỗi ứng dụng: mã={} đường_dẫn={}", e.getErrorCode().getCode(), req.getRequestURI());
         ApiResponse<Void> body = e.getErrors().isEmpty()
                 ? ApiResponse.error(e.getErrorCode(), e.getMessage(), req.getRequestURI())
                 : ApiResponse.error(e.getErrorCode(), req.getRequestURI(), e.getErrors());
@@ -50,7 +50,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(
             MethodArgumentTypeMismatchException e, HttpServletRequest req) {
-        return invalid(req, List.of(new AppException.FieldError(e.getName(), "invalid value type")));
+        return invalid(req, List.of(new AppException.FieldError(e.getName(), "Kiểu giá trị không hợp lệ")));
     }
 
     @ExceptionHandler({
@@ -71,14 +71,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleUnexpected(Exception e, HttpServletRequest req) {
-        // Class name only: exception messages may carry payload fragments
-        log.error("Unexpected error type={} path={}", e.getClass().getSimpleName(), req.getRequestURI());
+        // Chỉ ghi tên lớp ngoại lệ vì thông báo có thể chứa một phần dữ liệu gửi lên.
+        log.error("Lỗi không mong muốn: loại={} đường_dẫn={}", e.getClass().getSimpleName(), req.getRequestURI());
         return ApiResponse.<Void>error(ErrorCode.INTERNAL_ERROR, req.getRequestURI())
                 .toResponseEntity();
     }
 
     private ResponseEntity<ApiResponse<Void>> invalid(HttpServletRequest req, List<AppException.FieldError> errors) {
-        log.warn("Invalid request path={}", req.getRequestURI());
+        log.warn("Yêu cầu không hợp lệ: đường_dẫn={}", req.getRequestURI());
         return ApiResponse.<Void>error(ErrorCode.INVALID_REQUEST, req.getRequestURI(), errors)
                 .toResponseEntity();
     }

@@ -5,7 +5,7 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
 (function () {
     'use strict';
 
-    const MAX_HISTORY = 40; // must match @Size(max = 40) in ChatRequest
+    const MAX_HISTORY = 40; // Phải khớp với @Size(max = 40) trong ChatRequest.
 
     const ICON = {
         send: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
@@ -19,7 +19,7 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
         close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 6-12 12M6 6l12 12"/></svg>'
     };
 
-    // Branch on error code (never on message). Server messages are the fallback.
+    // Phân loại theo mã lỗi, không dựa vào nội dung thông báo. Nếu không khớp thì dùng thông báo từ máy chủ.
     const ERRORS = {
         NETWORK: { title: 'Không kết nối được tới máy chủ LocalGPT.', hint: 'Kiểm tra ứng dụng còn đang chạy rồi thử lại.' },
         STREAM_INTERRUPTED: { title: 'Kết nối bị ngắt trước khi phản hồi hoàn tất.', hint: 'Thử lại hoặc chọn model nhỏ hơn.' },
@@ -58,7 +58,7 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
     const toastTimers = new WeakMap();
     const MAX_AVATAR_BYTES = 1024 * 1024;
 
-    /* ---------- Markdown (small, escape-first, safe; swap for marked + DOMPurify if you need tables etc.) ---------- */
+    /* ---------- Markdown (bản rút gọn, ưu tiên escape để an toàn; có thể thay bằng marked + DOMPurify nếu cần bảng...) ---------- */
     function escapeHtml(s) {
         return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
@@ -101,7 +101,7 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
                 const code = [];
                 i++;
                 while (i < lines.length && !/^```\s*$/.test(lines[i])) { code.push(lines[i]); i++; }
-                i++; // closing fence (or end of text while streaming)
+                i++; // Bỏ qua dấu đóng khối mã hoặc kết thúc văn bản khi luồng chưa hoàn tất.
                 out.push(codeBlock(code.join('\n'), fence[1]));
                 continue;
             }
@@ -129,14 +129,14 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
         return out.join('');
     }
 
-    /* ---------- Small helpers ---------- */
+    /* ---------- Hàm tiện ích ---------- */
     async function copyText(text) {
-        try { await navigator.clipboard.writeText(text); return true; } catch (_) { /* fallback below */ }
+        try { await navigator.clipboard.writeText(text); return true; } catch (_) { /* Dùng phương án dự phòng bên dưới. */ }
         const ta = document.createElement('textarea');
         ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select();
         let ok = false;
-        try { ok = document.execCommand('copy'); } catch (_) { /* ignore */ }
+        try { ok = document.execCommand('copy'); } catch (_) { /* Bỏ qua nếu trình duyệt không hỗ trợ. */ }
         ta.remove();
         return ok;
     }
@@ -352,7 +352,7 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
         });
     }
 
-    /* ---------- Toast notifications ---------- */
+    /* ---------- Thông báo nhanh ---------- */
     function showError(err, onRetry) {
         const info = ERRORS[err.code] || {};
         const details = [];
@@ -372,7 +372,7 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
         els.toastRegion.querySelectorAll('.app-toast-error').forEach(dismissToast);
     }
 
-    /* ---------- Message nodes ---------- */
+    /* ---------- Các nút tin nhắn ---------- */
     function addUserMessage(text) {
         const row = document.createElement('div');
         row.className = 'msg msg-user';
@@ -437,7 +437,7 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
         return parts.join(' · ');
     }
 
-    /* ---------- Thinking block ---------- */
+    /* ---------- Khối suy nghĩ ---------- */
     const thinkSecs = function (turn) { return Math.max(1, Math.round((Date.now() - turn.thinkStart) / 1000)); };
     function ensureThinking(a, turn) {
         if (a.thinking) return;
@@ -472,7 +472,7 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
         });
     }
 
-    /* ---------- One chat turn ---------- */
+    /* ---------- Một lượt trò chuyện ---------- */
     async function runTurn(text, userEl) {
         clearErrors();
         els.messages.querySelectorAll('.retry-btn').forEach(function (b) { b.remove(); });
@@ -514,17 +514,17 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
                         break;
                     case 'error':
                         throw new Api.ApiError(data);
-                    default: // 'meta'
+                    default: // Sự kiện 'meta'.
                         break;
                 }
             }
-            if (!turn.done) throw new Api.ApiError({ code: 'STREAM_INTERRUPTED', message: 'Stream interrupted' });
+            if (!turn.done) throw new Api.ApiError({ code: 'STREAM_INTERRUPTED', message: 'Luồng phản hồi bị gián đoạn' });
         } catch (e) {
             if (e && e.name === 'AbortError') aborted = true;
-            else error = e instanceof Api.ApiError ? e : new Api.ApiError({ code: 'E009', message: 'Unexpected error' });
+            else error = e instanceof Api.ApiError ? e : new Api.ApiError({ code: 'E009', message: 'Đã xảy ra lỗi không mong muốn' });
         }
 
-        // Finalize
+        // Hoàn tất lượt trò chuyện.
         if (turn.raf) { cancelAnimationFrame(turn.raf); turn.raf = 0; }
         endThinking(a, turn);
         a.body.innerHTML = renderMarkdown(turn.text);
@@ -558,7 +558,7 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
         if (!state.streaming) els.input.focus();
     }
 
-    /* ---------- Wiring ---------- */
+    /* ---------- Gắn sự kiện giao diện ---------- */
     function submit() {
         if (state.streaming || !state.config) return;
         const text = els.input.value.trim();
@@ -584,7 +584,7 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
             if (defaultModel && !models.includes(defaultModel)) {
                 models.unshift(defaultModel);
             }
-            if (!models.length) throw new Error('Ollama returned no models and no default model is configured');
+            if (!models.length) throw new Error('Ollama không có model nào và chưa cấu hình model mặc định');
 
             els.model.replaceChildren();
             models.forEach(function (m) {
@@ -626,7 +626,7 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
         submit();
     });
     els.input.addEventListener('keydown', function (e) {
-        // isComposing / 229: do not send while a Vietnamese IME (Telex/VNI) is composing
+        // isComposing / 229: không gửi khi bộ gõ tiếng Việt (Telex/VNI) đang tạo dấu.
         if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
             e.preventDefault();
             submit();
@@ -694,7 +694,14 @@ dừng/thử lại và hiển thị lỗi trực tiếp. Sử dụng JavaScript 
     greet();
     updateSendButton();
     setStreaming(false);
-    loadProfile();
-    loadConfig();
-    els.input.focus();
+    function initializeChat() {
+        loadProfile();
+        loadConfig();
+        els.input.focus();
+    }
+    if (document.body.classList.contains('is-dashboard')) {
+        window.addEventListener('eduhub:show-chat', initializeChat, { once: true });
+    } else {
+        initializeChat();
+    }
 })();

@@ -124,6 +124,7 @@ public class AppProfileService {
         return new AppException(
                 ErrorCode.INVALID_REQUEST,
                 List.of(new AppException.FieldError(
-                        "avatar", "Upload a PNG, JPEG, or GIF image up to 1 MB and 1024x1024.")));
+                        "avatar",
+                        "Tải lên ảnh PNG, JPEG hoặc GIF có dung lượng tối đa 1 MB và kích thước 1024x1024.")));
     }
 }

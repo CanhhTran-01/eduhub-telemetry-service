@@ -7,7 +7,7 @@ Sử dụng JavaScript thuần, không cần thư viện phụ thuộc.
 
     class ApiError extends Error {
         constructor(body) {
-            super((body && body.message) || 'Request failed');
+            super((body && body.message) || 'Yêu cầu thất bại');
             this.name = 'ApiError';
             this.code = (body && body.code) || 'E009';
             this.status = (body && body.status) || 0;
@@ -15,14 +15,18 @@ Sử dụng JavaScript thuần, không cần thư viện phụ thuộc.
         }
     }
 
-    const networkError = () => new ApiError({ code: 'NETWORK', message: 'Cannot reach the server' });
+    const networkError = () => new ApiError({ code: 'NETWORK', message: 'Không thể kết nối tới máy chủ' });
 
     async function toApiError(res) {
         try {
             const body = await res.json();
             if (body && body.success === false) return new ApiError(body);
-        } catch (_) { /* not JSON */ }
-        return new ApiError({ code: 'E009', status: res.status, message: 'Unexpected response (HTTP ' + res.status + ')' });
+        } catch (_) { /* Phản hồi không phải JSON. */ }
+        return new ApiError({
+            code: 'E009',
+            status: res.status,
+            message: 'Phản hồi không hợp lệ (HTTP ' + res.status + ')'
+        });
     }
 
     async function getJson(url) {
@@ -55,7 +59,7 @@ Sử dụng JavaScript thuần, không cần thư viện phụ thuộc.
         return body.data;
     }
 
-    /** POST JSON and return the raw Response for SSE. Pre-stream errors (HTTP 4xx/5xx JSON) become ApiError. */
+    /** Gửi JSON và trả về Response thô để đọc SSE. Lỗi trước khi bắt đầu luồng sẽ được chuyển thành ApiError. */
     async function openStream(url, payload, signal) {
         let res;
         try {
@@ -84,7 +88,7 @@ Sử dụng JavaScript thuần, không cần thư viện phụ thuộc.
         return data.length ? { event: event, data: data.join('\n') } : null;
     }
 
-    /** Async generator yielding { event, data } from an SSE response body. */
+    /** Trình sinh bất đồng bộ, lần lượt đọc { event, data } từ nội dung phản hồi SSE. */
     async function* readSse(res) {
         const reader = res.body.getReader();
         const decoder = new TextDecoder();

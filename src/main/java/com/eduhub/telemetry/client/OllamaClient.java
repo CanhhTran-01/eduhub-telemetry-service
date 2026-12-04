@@ -70,7 +70,7 @@ public class OllamaClient {
                 if (response.getStatusCode().isError()) throw new AppException(ErrorCode.OLLAMA_ERROR);
                 Tags tags = jsonMapper.readValue(response.getBody(), Tags.class);
                 if (tags == null || tags.models() == null) {
-                    throw new AppException(ErrorCode.OLLAMA_ERROR, "Invalid model list from Ollama");
+                    throw new AppException(ErrorCode.OLLAMA_ERROR, "Danh sách model Ollama không hợp lệ");
                 }
                 return tags.models().stream()
                         .map(ModelInfo::name)
@@ -81,12 +81,14 @@ public class OllamaClient {
         } catch (ResourceAccessException e) {
             throw translate(e);
         } catch (RestClientException | JacksonException e) {
-            throw new AppException(ErrorCode.OLLAMA_ERROR, "Unable to read model list from Ollama", e);
+            throw new AppException(ErrorCode.OLLAMA_ERROR, "Không thể đọc danh sách model từ Ollama", e);
         }
     }
 
-    /** Xử lý một lượt trò chuyện theo cơ chế streaming.
-     * Chặn luồng đến khi hoàn tất hoặc bị hủy; ngừng đọc dữ liệu (đóng kết nối) khi bị hủy. */
+    /**
+     * Xử lý một lượt trò chuyện theo cơ chế truyền dữ liệu liên tục.
+     * Chờ đến khi hoàn tất hoặc bị hủy; ngừng đọc dữ liệu (đóng kết nối) khi bị hủy.
+     */
     public void streamChat(String model, List<Message> messages, boolean think, StreamListener listener) {
         Map<String, Object> body = Map.of("model", model, "messages", messages, "stream", true, "think", think);
         try {
@@ -126,7 +128,7 @@ public class OllamaClient {
             }
         }
         if (listener.isActive()) {
-            throw new AppException(ErrorCode.OLLAMA_ERROR, "Ollama stream ended unexpectedly");
+            throw new AppException(ErrorCode.OLLAMA_ERROR, "Luồng phản hồi từ Ollama kết thúc ngoài dự kiến");
         }
     }
 
@@ -135,7 +137,7 @@ public class OllamaClient {
             return jsonMapper.readValue(line, Chunk.class);
         } catch (JacksonException e) {
             // Không bao giờ đưa dòng này vào (có thể chứa nội dung do model tạo ra).
-            throw new AppException(ErrorCode.OLLAMA_ERROR, "Unreadable response from Ollama", e);
+            throw new AppException(ErrorCode.OLLAMA_ERROR, "Không thể đọc phản hồi từ Ollama", e);
         }
     }
 

@@ -20,7 +20,7 @@ public record ApiResponse<T>(
         Instant timestamp) {
 
     public static <T> ApiResponse<T> ok(T data, String path) {
-        return ok(data, "OK", path);
+        return ok(data, "Thành công", path);
     }
 
     public static <T> ApiResponse<T> ok(T data, String message, String path) {
@@ -47,7 +47,7 @@ public record ApiResponse<T>(
     }
 
     public ResponseEntity<ApiResponse<T>> toResponseEntity() {
-        // Chỉ định Content-Type là JSON rõ ràng để tránh lỗi 406 khi header Accept của request là text/event-stream.
+        // Chỉ định kiểu nội dung JSON rõ ràng để tránh lỗi 406 khi Accept của yêu cầu là text/event-stream.
         return ResponseEntity.status(status)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(this);

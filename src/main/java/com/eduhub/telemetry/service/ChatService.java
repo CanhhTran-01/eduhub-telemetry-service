@@ -3,11 +3,15 @@ package com.eduhub.telemetry.service;
 import com.eduhub.telemetry.client.OllamaClient;
 import com.eduhub.telemetry.config.OllamaConfig;
 import com.eduhub.telemetry.dto.*;
+import com.eduhub.telemetry.entity.AiUsageLog;
 import com.eduhub.telemetry.exception.AppException;
 import com.eduhub.telemetry.exception.ErrorCode;
 import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,15 +26,41 @@ public class ChatService {
 
     private final OllamaClient ollamaClient;
     private final OllamaConfig.OllamaProperties props;
+    private final AiUsageLogService aiUsageLogService;
 
     public ChatConfigResponse getConfig() {
         return new ChatConfigResponse(ollamaClient.listModels(), props.defaultModel(), props.thinkDefault());
     }
 
-    /** Kiểm tra dữ liệu trước, sau đó thực hiện streaming trên một virtual thread. */
+    /** Kiểm tra dữ liệu trước, sau đó truyền dữ liệu trên một luồng ảo. */
     public SseEmitter stream(ChatRequest request, String path) {
-        if (!ollamaClient.listModels().contains(request.model())) throw new AppException(ErrorCode.MODEL_NOT_FOUND);
         boolean think = request.think() != null ? request.think() : props.thinkDefault();
+        String model = request.model();
+        String eventId = UUID.randomUUID().toString();
+        Instant occurredAt = Instant.now();
+        try {
+            if (!ollamaClient.listModels().contains(model)) throw new AppException(ErrorCode.MODEL_NOT_FOUND);
+        } catch (AppException e) {
+            recordUsage(
+                    eventId,
+                    model,
+                    think,
+                    occurredAt,
+                    null,
+                    statusFor(e),
+                    e.getErrorCode().getCode());
+            throw e;
+        } catch (RuntimeException e) {
+            recordUsage(
+                    eventId,
+                    model,
+                    think,
+                    occurredAt,
+                    null,
+                    AiUsageLog.Status.ERROR,
+                    ErrorCode.INTERNAL_ERROR.getCode());
+            throw e;
+        }
         List<OllamaClient.Message> messages = buildMessages(request);
 
         SseEmitter emitter = new SseEmitter(props.sseTimeoutSeconds() * 1000L);
@@ -39,8 +69,9 @@ public class ChatService {
         emitter.onTimeout(() -> cancelled.set(true));
         emitter.onError(e -> cancelled.set(true));
 
-        String model = request.model();
-        Thread.ofVirtual().name("chat-stream").start(() -> pump(emitter, cancelled, model, think, messages, path));
+        Thread.ofVirtual()
+                .name("chat-stream")
+                .start(() -> pump(emitter, cancelled, model, think, messages, path, eventId, occurredAt));
         return emitter;
     }
 
@@ -50,7 +81,10 @@ public class ChatService {
             String model,
             boolean think,
             List<OllamaClient.Message> messages,
-            String path) {
+            String path,
+            String eventId,
+            Instant occurredAt) {
+        AtomicBoolean usageRecorded = new AtomicBoolean(false);
         try {
             send(emitter, cancelled, "meta", new ChatMeta(model, think));
             ollamaClient.streamChat(model, messages, think, new OllamaClient.StreamListener() {
@@ -66,9 +100,10 @@ public class ChatService {
 
                 @Override
                 public void onDone(ChatMetrics m) {
-                    // TODO: save AiUsageLog (source=CHAT_TEST, status=SUCCESS, extra={"think":..}) once entity exists
+                    recordUsageOnce(
+                            usageRecorded, eventId, model, think, occurredAt, m, AiUsageLog.Status.SUCCESS, null);
                     log.info(
-                            "chat done model={} think={} promptTokens={} completionTokens={} tps={}",
+                            "Trò chuyện hoàn tất: model={} suy_nghĩ={} token_đầu_vào={} token_đầu_ra={} token_mỗi_giây={}",
                             model,
                             think,
                             m.promptTokens(),
@@ -83,23 +118,88 @@ public class ChatService {
                 }
             });
             if (cancelled.get()) {
-                // TODO: save AiUsageLog with status=CANCELLED
-                log.info("chat cancelled model={} think={}", model, think);
+                recordUsageOnce(
+                        usageRecorded, eventId, model, think, occurredAt, null, AiUsageLog.Status.CANCELLED, null);
+                log.info("Đã hủy trò chuyện: model={} suy_nghĩ={}", model, think);
             }
             completeQuietly(emitter);
         } catch (StreamAbortedException e) {
-            log.info("chat client disconnected model={} think={}", model, think);
+            recordUsageOnce(usageRecorded, eventId, model, think, occurredAt, null, AiUsageLog.Status.CANCELLED, null);
+            log.info("Người dùng đã ngắt kết nối: model={} suy_nghĩ={}", model, think);
             completeQuietly(emitter);
         } catch (AppException e) {
-            log.warn("chat stream failed code={}", e.getErrorCode().getCode());
+            recordUsageOnce(
+                    usageRecorded,
+                    eventId,
+                    model,
+                    think,
+                    occurredAt,
+                    null,
+                    statusFor(e),
+                    e.getErrorCode().getCode());
+            log.warn("Luồng trò chuyện thất bại: mã_lỗi={}", e.getErrorCode().getCode());
             sendError(emitter, path, e.getErrorCode(), e.getMessage());
             completeQuietly(emitter);
         } catch (Exception e) {
-            // Class name only: messages may carry payload fragments
-            log.error("chat stream unexpected type={}", e.getClass().getSimpleName());
+            recordUsageOnce(
+                    usageRecorded,
+                    eventId,
+                    model,
+                    think,
+                    occurredAt,
+                    null,
+                    AiUsageLog.Status.ERROR,
+                    ErrorCode.INTERNAL_ERROR.getCode());
+            // Chỉ ghi tên lớp ngoại lệ vì thông báo có thể chứa một phần dữ liệu.
+            log.error("Luồng trò chuyện gặp lỗi bất ngờ: loại={}", e.getClass().getSimpleName());
             sendError(emitter, path, ErrorCode.INTERNAL_ERROR, ErrorCode.INTERNAL_ERROR.getMessage());
             completeQuietly(emitter);
         }
+    }
+
+    private void recordUsageOnce(
+            AtomicBoolean recorded,
+            String eventId,
+            String model,
+            boolean think,
+            Instant occurredAt,
+            ChatMetrics metrics,
+            AiUsageLog.Status status,
+            String errorCode) {
+        if (recorded.compareAndSet(false, true)) {
+            recordUsage(eventId, model, think, occurredAt, metrics, status, errorCode);
+        }
+    }
+
+    private void recordUsage(
+            String eventId,
+            String model,
+            boolean think,
+            Instant occurredAt,
+            ChatMetrics metrics,
+            AiUsageLog.Status status,
+            String errorCode) {
+        long elapsedMs = Math.max(0, Duration.between(occurredAt, Instant.now()).toMillis());
+        aiUsageLogService.record(AiUsageLog.builder()
+                .eventId(eventId)
+                .source(AiUsageLog.Source.SELF.name())
+                .feature("chat")
+                .model(model)
+                .promptTokens(metrics == null ? null : metrics.promptTokens())
+                .completionTokens(metrics == null ? null : metrics.completionTokens())
+                .totalDurationMs(
+                        metrics == null || metrics.totalDurationMs() == null ? elapsedMs : metrics.totalDurationMs())
+                .evalDurationMs(metrics == null ? null : metrics.evalDurationMs())
+                .tokensPerSecond(metrics == null ? null : metrics.tokensPerSecond())
+                .status(status)
+                .errorMessage(errorCode)
+                .extra("{\"think\":" + think + "}")
+                .occurredAt(occurredAt)
+                .build());
+    }
+
+    private AiUsageLog.Status statusFor(AppException e) {
+        return e.getErrorCode() == ErrorCode.OLLAMA_TIMEOUT ? AiUsageLog.Status.TIMEOUT : AiUsageLog.Status.ERROR;
     }
 
     private List<OllamaClient.Message> buildMessages(ChatRequest request) {
@@ -126,7 +226,7 @@ public class ChatService {
                     .name("error")
                     .data(ApiResponse.<Void>error(code, message, path), MediaType.APPLICATION_JSON));
         } catch (IOException | IllegalStateException ignored) {
-            // client already gone
+            // Kết nối phía người dùng đã đóng.
         }
     }
 
@@ -134,7 +234,7 @@ public class ChatService {
         try {
             emitter.complete();
         } catch (RuntimeException ignored) {
-            // already completed
+            // Luồng đã được hoàn tất trước đó.
         }
     }
 
