@@ -1,0 +1,147 @@
+<main id="ai-usage-dashboard" class="usage-dashboard ref-usage" hidden>
+    <div class="usage-page ref-page">
+        <header class="usage-page-header ref-page-header">
+            <div>
+                <h1>AI Usage Monitoring</h1>
+                <p class="usage-page-description">Lọc theo thời gian, người dùng, tính năng, model, nguồn và trạng thái.</p>
+            </div>
+        </header>
+
+        <form id="usage-filter-form" class="usage-filter-panel ref-filter-panel">
+            <input id="filter-from" type="date" hidden>
+            <input id="filter-to" type="date" hidden>
+            <div class="usage-filter-grid ref-filters">
+                <label class="usage-field" for="usage-range-preset">
+                    <span class="usage-control-label">Khoảng thời gian</span>
+                    <select id="usage-range-preset" class="usage-control">
+                        <option value="7d" selected>7 ngày qua</option>
+                        <option value="14d">14 ngày qua</option>
+                        <option value="30d">30 ngày qua</option>
+                    </select>
+                </label>
+                <label class="usage-field" for="filter-user-id">
+                    <span class="usage-control-label">Người dùng</span>
+                    <input id="filter-user-id" class="usage-control" type="search" placeholder="Người dùng">
+                </label>
+                <label class="usage-field" for="filter-feature">
+                    <span class="usage-control-label">Tính năng</span>
+                    <select id="filter-feature" class="usage-control"><option value="">Mọi tính năng</option></select>
+                </label>
+                <label class="usage-field" for="filter-model">
+                    <span class="usage-control-label">Model</span>
+                    <select id="filter-model" class="usage-control"><option value="">Mọi model</option></select>
+                </label>
+                <label class="usage-field" for="filter-source">
+                    <span class="usage-control-label">Nguồn</span>
+                    <select id="filter-source" class="usage-control"><option value="">Mọi nguồn</option></select>
+                </label>
+                <label class="usage-field" for="filter-status">
+                    <span class="usage-control-label">Trạng thái</span>
+                    <select id="filter-status" class="usage-control">
+                        <option value="">Mọi trạng thái</option>
+                        <option value="SUCCESS">Thành công</option>
+                        <option value="ERROR">Lỗi</option>
+                        <option value="TIMEOUT">Hết thời gian chờ</option>
+                        <option value="CANCELLED">Đã hủy</option>
+                    </select>
+                </label>
+                <div class="usage-filter-actions">
+                    <button id="usage-reset-filters" class="usage-button usage-button-quiet" type="button">Xóa bộ lọc</button>
+                </div>
+            </div>
+        </form>
+        <div id="usage-dashboard-alert" class="usage-alert ref-alert" role="alert" hidden></div>
+        <div id="usage-dashboard-loading" class="usage-loading ref-loading" role="status" hidden>
+            <span class="usage-spinner" aria-hidden="true"></span>
+            <span>Đang tải dữ liệu…</span>
+        </div>
+
+        <section class="usage-kpis ref-grid ref-g4" aria-label="Tổng quan sử dụng">
+            <article class="usage-card usage-kpi ref-card">
+                <p class="usage-kpi-label">Yêu cầu</p>
+                <p id="kpi-requests" class="usage-kpi-value">—</p>
+                <p id="kpi-requests-note" class="usage-kpi-note">Trong khoảng thời gian đã chọn</p>
+            </article>
+            <article class="usage-card usage-kpi ref-card">
+                <p class="usage-kpi-label">Token đã dùng</p>
+                <p id="kpi-tokens" class="usage-kpi-value">—</p>
+                <p id="kpi-tokens-note" class="usage-kpi-note">Token đầu vào và đầu ra</p>
+            </article>
+            <article class="usage-card usage-kpi ref-card">
+                <p class="usage-kpi-label">Tỷ lệ lỗi</p>
+                <p id="kpi-error-rate" class="usage-kpi-value">—</p>
+                <p id="kpi-error-note" class="usage-kpi-note">Yêu cầu chưa thành công</p>
+            </article>
+            <article class="usage-card usage-kpi ref-card">
+                <p class="usage-kpi-label">Độ trễ trung bình</p>
+                <p id="kpi-duration" class="usage-kpi-value">—</p>
+                <p id="kpi-duration-note" class="usage-kpi-note">Mỗi yêu cầu</p>
+            </article>
+        </section>
+
+        <div class="usage-overview-grid ref-grid ref-g2">
+            <section class="usage-card usage-section usage-trends-section ref-card" aria-labelledby="usage-trends-title">
+                <div class="usage-section-heading ref-card-heading">
+                    <h2 id="usage-trends-title">Xu hướng</h2>
+                    <span id="u-int" class="usage-kpi-note"></span>
+                </div>
+                <div class="usage-trend-legend">
+                    <span><i class="legend-dot legend-requests"></i>Yêu cầu</span>
+                    <span><i class="legend-dot legend-errors"></i>Lỗi</span>
+                </div>
+                <div id="usage-chart-wrap" class="usage-chart-wrap">
+                    <svg id="usage-trend-chart" class="usage-trend-chart" viewBox="0 0 960 340"
+                         role="img" aria-label="Biểu đồ yêu cầu và lỗi theo thời gian"></svg>
+                </div>
+            </section>
+
+            <section class="usage-card usage-section ref-card" aria-labelledby="usage-breakdown-title">
+                <div class="usage-section-heading ref-card-heading"><h2 id="usage-breakdown-title">Phân bổ</h2></div>
+                <div class="usage-tabs ref-tabs" role="tablist" aria-label="Nhóm phân bổ">
+                    <button class="usage-tab is-active" type="button" role="tab" aria-selected="true" data-breakdown="features">Tính năng</button>
+                    <button class="usage-tab" type="button" role="tab" aria-selected="false" data-breakdown="models">Model</button>
+                    <button class="usage-tab" type="button" role="tab" aria-selected="false" data-breakdown="sources">Nguồn</button>
+                </div>
+                <div id="usage-breakdown-chart" class="usage-breakdown-list"></div>
+                <div id="usage-breakdown-legend" hidden></div>
+            </section>
+        </div>
+
+        <section class="usage-section usage-rankings-section ref-grid ref-g2">
+            <article class="usage-card usage-ranking-card ref-card">
+                <div class="usage-section-heading ref-card-heading"><h2>Top người dùng</h2></div>
+                <div id="top-users-body" class="usage-rankings"></div>
+            </article>
+            <article class="usage-card usage-ranking-card ref-card">
+                <div class="usage-section-heading ref-card-heading"><h2>Top model</h2></div>
+                <div id="top-models-body" class="usage-rankings"></div>
+            </article>
+        </section>
+
+        <section class="usage-card usage-section usage-errors-section ref-card">
+            <div class="usage-tabs usage-log-tabs ref-tabs" role="tablist" aria-label="Loại bản ghi">
+                <button id="usage-all-logs-tab" class="usage-tab is-active" type="button" role="tab" aria-selected="true">Tất cả bản ghi</button>
+                <button id="usage-errors-tab" class="usage-tab" type="button" role="tab" aria-selected="false">Chỉ lỗi</button>
+            </div>
+            <div class="usage-table-scroll">
+                <table class="usage-table usage-error-table ref-table">
+                    <thead>
+                    <tr><th>Thời gian</th><th>Người dùng</th><th>Tính năng</th><th>Model</th><th>Nguồn</th><th>Token</th><th>Độ trễ</th><th>Trạng thái</th></tr>
+                    </thead>
+                    <tbody id="usage-errors-body"></tbody>
+                </table>
+            </div>
+            <div class="usage-pagination">
+                <span id="usage-error-page-info">Chưa có bản ghi</span>
+                <div class="usage-page-buttons">
+                    <button id="usage-errors-prev" class="usage-page-button" type="button" aria-label="Trang trước" disabled>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+                    </button>
+                    <button id="usage-errors-next" class="usage-page-button" type="button" aria-label="Trang sau" disabled>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>

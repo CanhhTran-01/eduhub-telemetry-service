@@ -1,0 +1,84 @@
+<main id="home-dashboard" class="home-dashboard ref-dashboard" aria-labelledby="home-dashboard-title">
+    <div class="home-page ref-page">
+        <header class="home-page-header ref-page-header">
+            <div>
+                <h1 id="home-dashboard-title">Bảng điều khiển</h1>
+                <p class="home-page-description">Tổng quan 7 ngày gần nhất. Muốn xem sâu hơn, mở AI Usage Monitoring.</p>
+            </div>
+        </header>
+
+        <div id="home-dashboard-alert" class="home-alert ref-alert" role="alert" hidden></div>
+        <div id="home-dashboard-loading" class="home-loading ref-loading" role="status">
+            <span class="home-spinner" aria-hidden="true"></span>
+            <span>Đang tải dữ liệu tổng quan…</span>
+        </div>
+
+        <section class="home-kpis ref-grid ref-g4" aria-label="Tổng quan sử dụng AI">
+            <article class="home-card home-kpi ref-card">
+                <p class="home-kpi-label">Yêu cầu</p>
+                <p id="home-total-requests" class="home-kpi-value">—</p>
+                <p id="home-total-requests-note" class="home-kpi-note">Trong 7 ngày gần nhất</p>
+            </article>
+            <article class="home-card home-kpi ref-card">
+                <p class="home-kpi-label">Token đã dùng</p>
+                <p id="home-total-tokens" class="home-kpi-value">—</p>
+                <p id="home-total-tokens-note" class="home-kpi-note">Token đầu vào và đầu ra</p>
+            </article>
+            <article class="home-card home-kpi ref-card">
+                <p class="home-kpi-label">Tỷ lệ lỗi</p>
+                <p id="home-unsuccessful-rate" class="home-kpi-value">—</p>
+                <p id="home-unsuccessful-note" class="home-kpi-note">Yêu cầu chưa thành công</p>
+            </article>
+            <article class="home-card home-kpi ref-card">
+                <p class="home-kpi-label">Độ trễ trung bình</p>
+                <p id="home-average-duration" class="home-kpi-value">—</p>
+                <p id="home-average-speed" class="home-kpi-note">Mỗi yêu cầu</p>
+            </article>
+        </section>
+
+        <section class="home-grid home-main-grid ref-grid ref-g2">
+            <article class="home-card home-section ref-card">
+                <div class="home-section-heading ref-card-heading">
+                    <h2>Lượt gọi AI theo ngày</h2>
+                    <a class="home-link" href="#ai-usage-dashboard" data-open-usage>Phân tích chi tiết</a>
+                </div>
+                <div class="home-chart-wrap">
+                    <svg id="home-trend-chart" class="home-trend-chart" viewBox="0 0 720 260"
+                         role="img" aria-label="Biểu đồ yêu cầu theo ngày"></svg>
+                </div>
+            </article>
+            <article class="home-card home-section home-limit-card ref-card">
+                <div class="home-section-heading ref-card-heading">
+                    <h2>Mức dùng so với giới hạn</h2>
+                </div>
+                <p class="home-limit-empty">Chưa có API cung cấp thông tin hạn mức.</p>
+            </article>
+        </section>
+
+        <section class="home-grid home-ranking-grid ref-grid ref-g2">
+            <article class="home-card home-section ref-card">
+                <div class="home-section-heading ref-card-heading"><h2>Model dùng nhiều nhất</h2></div>
+                <div id="home-top-models" class="home-rankings"></div>
+            </article>
+            <article class="home-card home-section ref-card">
+                <div class="home-section-heading ref-card-heading"><h2>Người dùng nhiều nhất</h2></div>
+                <div id="home-top-users" class="home-rankings"></div>
+            </article>
+        </section>
+
+        <section class="home-card home-section home-errors ref-card">
+            <div class="home-section-heading ref-card-heading">
+                <h2>Lỗi gần đây</h2>
+                <a class="home-link" href="#ai-usage-dashboard" data-open-usage data-err="1">Xem tất cả lỗi</a>
+            </div>
+            <div class="home-table-scroll">
+                <table class="home-table ref-table">
+                    <thead>
+                    <tr><th>Thời gian</th><th>Người dùng</th><th>Tính năng</th><th>Model</th><th>Nguồn</th><th>Token</th><th>Độ trễ</th><th>Trạng thái</th></tr>
+                    </thead>
+                    <tbody id="home-recent-errors"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
