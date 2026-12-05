@@ -8,9 +8,9 @@
 		<version>4.2.0</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>vn.eduhub</groupId>
-	<artifactId>eduhub-telemetry</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<groupId>com.telemetrytool</groupId>
+	<artifactId>telemetry-tool</artifactId>
+	<version>0.0.1</version>
 	<name/>
 	<description/>
 	<url/>
