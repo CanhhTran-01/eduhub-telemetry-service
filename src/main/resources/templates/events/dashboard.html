@@ -1,0 +1,104 @@
+<main id="events-dashboard" class="events-dashboard ref-usage" hidden>
+    <div class="events-page ref-page">
+        <header class="events-page-header ref-page-header">
+            <div>
+                <h1>Sự kiện</h1>
+                <p>Các sự kiện telemetry đã nhận, trạng thái xử lý và payload gốc.</p>
+            </div>
+            <span class="events-connection" role="status">
+                <span aria-hidden="true"></span>
+                Chưa kết nối
+            </span>
+        </header>
+
+        <div id="events-alert" class="events-alert ref-alert" role="alert" hidden></div>
+
+        <section class="events-kpis ref-grid ref-g4" aria-label="Thống kê sự kiện">
+            <article class="events-card events-kpi ref-card">
+                <p class="events-kpi-label">Tổng sự kiện</p>
+                <p id="events-stat-total" class="events-kpi-value">—</p>
+                <p class="events-kpi-note">Tất cả trạng thái</p>
+            </article>
+            <article class="events-card events-kpi ref-card">
+                <p class="events-kpi-label">Đã xử lý</p>
+                <p id="events-stat-processed" class="events-kpi-value">—</p>
+                <p class="events-kpi-note">Đã xử lý</p>
+            </article>
+            <article class="events-card events-kpi ref-card">
+                <p class="events-kpi-label">Chờ xử lý</p>
+                <p id="events-stat-pending" class="events-kpi-value">—</p>
+                <p class="events-kpi-note">Chờ xử lý</p>
+            </article>
+            <article class="events-card events-kpi ref-card">
+                <p class="events-kpi-label">Lỗi hoặc bỏ qua</p>
+                <p id="events-stat-failed" class="events-kpi-value">—</p>
+                <p class="events-kpi-note">Lỗi · Bỏ qua</p>
+            </article>
+        </section>
+
+        <section class="events-section ref-card" aria-label="Danh sách sự kiện">
+            <div class="events-filters" aria-label="Bộ lọc sự kiện">
+                <div class="events-status-filters" role="group" aria-label="Lọc theo trạng thái">
+                    <button class="events-chip is-active" type="button" data-status="">Tất cả</button>
+                    <button class="events-chip" type="button" data-status="PENDING">Chờ xử lý</button>
+                    <button class="events-chip" type="button" data-status="PROCESSED">Đã xử lý</button>
+                    <button class="events-chip" type="button" data-status="FAILED">Lỗi</button>
+                    <button class="events-chip" type="button" data-status="SKIPPED">Bỏ qua</button>
+                </div>
+                <label class="events-source-label">
+                    <span class="visually-hidden">Lọc theo nguồn</span>
+                    <select id="events-source" class="events-control">
+                        <option value="">Mọi nguồn</option>
+                    </select>
+                </label>
+                <label class="events-search-label">
+                    <span class="visually-hidden">Tìm theo event ID, loại event hoặc trace ID</span>
+                    <input id="events-search" class="events-control" type="search" placeholder="Tìm event ID, loại event hoặc trace ID">
+                </label>
+            </div>
+
+            <div class="events-table-scroll">
+                <table class="events-table">
+                    <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Nguồn</th>
+                        <th>Loại event</th>
+                        <th>Trạng thái</th>
+                        <th>Retry</th>
+                        <th>Trace ID</th>
+                    </tr>
+                    </thead>
+                    <tbody id="events-rows"></tbody>
+                </table>
+                <div id="events-empty" class="events-empty" hidden>Không có sự kiện nào khớp bộ lọc.</div>
+                <div class="events-pagination">
+                    <span id="events-page-info"></span>
+                    <div>
+                        <button id="events-prev" class="usage-page-button" type="button" aria-label="Trang trước" disabled>‹</button>
+                        <button id="events-next" class="usage-page-button" type="button" aria-label="Trang sau" disabled>›</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <aside id="events-detail" class="events-detail" aria-label="Chi tiết sự kiện" aria-hidden="true" hidden>
+        <button id="events-detail-close" class="events-detail-close" type="button" aria-label="Đóng chi tiết">×</button>
+        <h2 id="events-detail-title">Chi tiết sự kiện</h2>
+        <span id="events-detail-status" class="events-status-badge" hidden></span>
+        <dl class="events-detail-fields">
+            <dt>Event ID</dt><dd id="events-detail-id">—</dd>
+            <dt>Nguồn</dt><dd id="events-detail-source">—</dd>
+            <dt>Xảy ra lúc</dt><dd id="events-detail-occurred">—</dd>
+            <dt>Nhận lúc</dt><dd id="events-detail-received">—</dd>
+            <dt>Trace ID</dt><dd id="events-detail-trace">—</dd>
+            <dt>Số lần retry</dt><dd id="events-detail-retry">—</dd>
+            <dt>Xử lý lúc</dt><dd id="events-detail-processed">—</dd>
+        </dl>
+        <p id="events-detail-error" class="events-detail-error" hidden></p>
+        <h3>Payload</h3>
+        <pre id="events-detail-payload" class="events-payload">—</pre>
+        <button id="events-retry" class="usage-button" type="button" hidden>Xử lý lại</button>
+    </aside>
+</main>

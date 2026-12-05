@@ -4,6 +4,7 @@
     const views = {
         home: { page: document.getElementById('home-dashboard'), nav: document.getElementById('home-nav-item') },
         usage: { page: document.getElementById('ai-usage-dashboard'), nav: document.getElementById('usage-nav-item') },
+        events: { page: document.getElementById('events-dashboard'), nav: document.getElementById('events-nav-item') },
         chat: { page: document.getElementById('chat-shell'), nav: document.getElementById('chat-nav-item') }
     };
 

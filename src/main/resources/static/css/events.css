@@ -1,0 +1,136 @@
+.events-dashboard {
+    position: relative;
+    display: block;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+.events-dashboard[hidden] { display: none !important; }
+.events-page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.events-connection {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: .45rem;
+    border: 1px solid var(--ref-line);
+    border-radius: 999px;
+    padding: .35rem .65rem;
+    color: var(--ref-muted);
+    font-size: .75rem;
+}
+.events-connection span { width: .45rem; height: .45rem; border-radius: 50%; background: var(--ref-muted); }
+.events-alert {
+    display: grid;
+    gap: .2rem;
+    border: 1px solid color-mix(in srgb, var(--ref-accent) 32%, var(--ref-line));
+    border-radius: 12px;
+    padding: .8rem 1rem;
+    background: color-mix(in srgb, var(--ref-accent-bg) 62%, var(--ref-card));
+    color: var(--ref-text);
+    font-size: .82rem;
+}
+.events-alert strong { color: var(--ref-accent); font-weight: 600; }
+.events-alert span { color: var(--ref-muted); }
+.events-kpis { margin: 14px 0; }
+.events-kpi { min-width: 0; }
+.events-kpi-label, .events-kpi-note { margin: 0; color: var(--ref-muted); font-size: 13px; }
+.events-kpi-value { margin: 2px 0 0; color: var(--ref-text); font-size: 26px; font-weight: 600; }
+.events-section { overflow: hidden; padding: 14px 0 0; }
+.events-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 16px 12px; }
+.events-status-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.events-chip, .events-control {
+    min-height: 36px;
+    border: 1px solid var(--ref-line);
+    border-radius: 10px;
+    padding: 7px 11px;
+    background: var(--ref-card);
+    color: var(--ref-muted);
+    font: inherit;
+    font-size: 13px;
+}
+.events-chip { border-radius: 999px; }
+.events-chip.is-active { border-color: var(--ref-accent); background: var(--ref-accent-bg); color: var(--ref-accent); }
+.events-chip:disabled, .events-control:disabled { cursor: not-allowed; opacity: .58; }
+.events-source-label { flex: 0 0 150px; }
+.events-control { width: 100%; color: var(--ref-text); }
+.events-search-label { flex: 1 1 240px; min-width: 180px; }
+.events-table-scroll { width: 100%; overflow-x: auto; }
+.events-table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 13px; }
+.events-table th {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--ref-line);
+    color: var(--ref-muted);
+    font-weight: 500;
+    text-align: left;
+    white-space: nowrap;
+}
+.events-table td { padding: 12px 10px; border-bottom: 1px solid var(--ref-line); color: var(--ref-text); }
+.events-table tbody tr { cursor: pointer; }
+.events-table tbody tr:hover, .events-table tbody tr.is-selected { background: var(--ref-accent-bg); }
+.events-mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px !important; }
+.events-status-badge {
+    display: inline-flex;
+    border-radius: 999px;
+    padding: 2px 9px;
+    font-size: 12px;
+    font-weight: 500;
+}
+.events-status-pending { background: color-mix(in srgb, #d9b86a 18%, transparent); color: #b28a37; }
+.events-status-processed { background: color-mix(in srgb, var(--ref-ok) 18%, transparent); color: var(--ref-ok); }
+.events-status-failed { background: color-mix(in srgb, var(--ref-error) 18%, transparent); color: var(--ref-error); }
+.events-status-skipped { background: color-mix(in srgb, var(--ref-muted) 18%, transparent); color: var(--ref-muted); }
+.events-table th:first-child, .events-table td:first-child { padding-left: 18px; }
+.events-table th:last-child, .events-table td:last-child { padding-right: 18px; }
+.events-empty { height: 118px; color: var(--ref-muted) !important; text-align: center; }
+.events-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px; color: var(--ref-muted); font-size: 12px; }
+.events-pagination > div { display: flex; gap: 6px; }
+.events-connection.is-connected span { background: var(--ref-ok); }
+.events-connection.is-disconnected span { background: var(--ref-error); }
+.events-detail {
+    position: fixed;
+    z-index: 25;
+    inset: 0 0 0 auto;
+    width: min(440px, 100%);
+    overflow-y: auto;
+    border-left: 1px solid var(--ref-line);
+    padding: 24px;
+    background: var(--ref-card);
+    color: var(--ref-text);
+    box-shadow: 0 12px 40px rgb(0 0 0 / 18%);
+}
+.events-detail[hidden] { display: none !important; }
+.events-detail h2 { margin: 0 0 8px; font-size: 18px; }
+.events-detail p { color: var(--ref-muted); font-size: 13px; }
+.events-detail-close { float: right; border: 0; background: transparent; color: var(--ref-muted); font-size: 24px; }
+.events-detail-fields { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px 12px; margin: 18px 0; }
+.events-detail-fields dt { color: var(--ref-muted); font-size: 12px; }
+.events-detail-fields dd { overflow-wrap: anywhere; margin: 0; font-size: 13px; }
+.events-detail h3 { margin: 18px 0 6px; font-size: 13px; font-weight: 500; }
+.events-payload {
+    overflow: auto;
+    border: 1px solid var(--ref-line);
+    border-radius: 10px;
+    padding: 12px;
+    background: var(--ref-bg);
+    color: var(--ref-text);
+    font: 12px/1.5 ui-monospace, Consolas, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.events-detail-error { border: 1px solid var(--ref-error); border-radius: 10px; padding: 10px; color: var(--ref-error) !important; }
+
+@media (max-width: 620px) {
+    .events-page-header { align-items: flex-start; }
+    .events-connection { font-size: 0; }
+    .events-connection span { width: .55rem; height: .55rem; }
+    .events-filters { align-items: stretch; }
+    .events-source-label, .events-search-label { flex: 1 1 100%; }
+    .events-status-filters { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+    .events-chip { flex: none; }
+    .events-detail { width: 100%; border-left: 0; padding: 20px 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .events-detail { scroll-behavior: auto; }
+}

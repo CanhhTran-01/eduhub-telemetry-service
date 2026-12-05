@@ -8,6 +8,7 @@
     <link rel="stylesheet" th:href="@{/vendor/bootstrap/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/css/chat.css(v=3)}">
     <link rel="stylesheet" th:href="@{/css/ai-usage.css(v=16)}">
+    <link rel="stylesheet" th:href="@{/css/events.css(v=1)}">
 </head>
 <body class="is-dashboard">
 <div class="app d-flex flex-column">
@@ -27,6 +28,10 @@
                 <button id="usage-nav-item" type="button" class="sidebar-item" title="AI Usage Monitoring">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h17"></path><path d="m7 15 4-4 3 2 6-7"></path><path d="M16 6h4v4"></path></svg>
                     <span class="sidebar-label">AI Usage Monitoring</span>
+                </button>
+                <button id="events-nav-item" type="button" class="sidebar-item" title="Sự kiện">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="3"></circle><path d="M12 1v2M12 21v2M1 12h2M21 12h2"></path></svg>
+                    <span class="sidebar-label">Sự kiện</span>
                 </button>
                 <button type="button" class="sidebar-item" disabled title="Giới hạn tần suất">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2M5.6 5.6l12.8 12.8"></path></svg>
@@ -99,6 +104,7 @@
 
         <main th:replace="~{dashboard/overview}"></main>
         <main th:replace="~{ai-usage/dashboard}"></main>
+        <main th:replace="~{events/dashboard}"></main>
 
         <main id="chat-shell" class="chat-shell is-empty" hidden>
             <div id="conversation" class="conversation">
@@ -143,10 +149,11 @@
     <div id="toast-region" class="toast-region" aria-live="polite" aria-relevant="additions"></div>
 </div>
 
-<script th:src="@{/js/api.js(v=2)}"></script>
+<script th:src="@{/js/api.js(v=3)}"></script>
 <script th:src="@{/js/chat.js(v=2)}"></script>
 <script th:src="@{/js/dashboard-ui.js(v=3)}"></script>
 <script th:src="@{/js/ai-usage.js(v=11)}"></script>
+<script th:src="@{/js/events.js(v=1)}"></script>
 <script th:src="@{/js/dashboard.js(v=9)}"></script>
 <script th:src="@{/js/navigation.js(v=1)}"></script>
 </body>
