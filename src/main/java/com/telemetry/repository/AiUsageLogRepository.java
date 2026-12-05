@@ -13,6 +13,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
 public interface AiUsageLogRepository extends JpaRepository<AiUsageLog, Long>, JpaSpecificationExecutor<AiUsageLog> {
+    boolean existsByEventId(String eventId);
+
     @Modifying
     @Transactional
     @Query(value = "update ai_usage_logs set source = 'SELF' where source = 'CHAT'", nativeQuery = true)

@@ -42,6 +42,11 @@ public class AiUsageLogService implements ApplicationRunner {
         repository.save(log);
     }
 
+    @Transactional
+    public void recordIfAbsent(AiUsageLog log) {
+        if (!repository.existsByEventId(log.getEventId())) repository.save(log);
+    }
+
     @Transactional(readOnly = true)
     public PageResponse<AiUsageLogResponse> search(
             Instant from,
