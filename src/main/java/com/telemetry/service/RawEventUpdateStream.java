@@ -5,15 +5,19 @@ import com.telemetry.entity.RawEvent;
 import java.io.IOException;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class RawEventUpdateStream {
+    private final ApplicationEventPublisher applicationEventPublisher;
     private final Set<SseEmitter> emitters = ConcurrentHashMap.newKeySet();
 
     public SseEmitter subscribe() {
@@ -26,20 +30,11 @@ public class RawEventUpdateStream {
     }
 
     public void publishAfterCommit(RawEvent event) {
-        RawEventResponse response = RawEventResponse.from(event);
-        if (TransactionSynchronizationManager.isSynchronizationActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    publish(response);
-                }
-            });
-        } else {
-            publish(response);
-        }
+        applicationEventPublisher.publishEvent(RawEventResponse.from(event));
     }
 
-    private void publish(RawEventResponse event) {
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
+    public void broadcast(RawEventResponse event) {
         for (SseEmitter emitter : emitters) {
             try {
                 emitter.send(SseEmitter.event().name("raw-event").data(event));

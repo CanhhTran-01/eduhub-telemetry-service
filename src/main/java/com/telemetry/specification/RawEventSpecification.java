@@ -6,7 +6,6 @@ import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-
 import lombok.NoArgsConstructor;
 import org.springframework.data.jpa.domain.Specification;
 

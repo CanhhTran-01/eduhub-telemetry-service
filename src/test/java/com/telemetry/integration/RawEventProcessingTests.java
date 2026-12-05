@@ -32,6 +32,9 @@ class RawEventProcessingTests {
     @Autowired
     private RawEventRepository repository;
 
+    @Autowired
+    private RawEventUpdateStream updateStream;
+
     @Test
     void selectsOnlyDuePendingEventsInOccurredAtOrder() {
         Instant now = Instant.now();
@@ -138,7 +141,7 @@ class RawEventProcessingTests {
                                 Duration.ofSeconds(30),
                                 Duration.ofMinutes(2),
                                 Duration.ofMinutes(10))),
-                new RawEventUpdateStream());
+                updateStream);
     }
 
     private EventHandler handler(String eventType, int schemaVersion, java.util.function.Consumer<RawEvent> action) {
