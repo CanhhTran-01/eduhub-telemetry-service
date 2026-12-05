@@ -4,7 +4,7 @@ telemetry:
     batch-size: ${TELEMETRY_PROCESSING_BATCH_SIZE:100}
     fixed-delay-ms: ${TELEMETRY_PROCESSING_FIXED_DELAY_MS:5000}
     max-retries: ${TELEMETRY_PROCESSING_MAX_RETRIES:5}
-    retry-delays: ${TELEMETRY_PROCESSING_RETRY_DELAYS:5s,30s,2m,10m}
+    retry-delays: ${TELEMETRY_PROCESSING_RETRY_DELAYS:}
 
 server:
   port: ${SERVER_PORT:8082}
