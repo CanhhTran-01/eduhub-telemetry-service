@@ -1,8 +1,8 @@
 package com.telemetry.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.telemetry.exception.AppException;
 import com.telemetry.exception.ErrorCode;
-import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.http.MediaType;

@@ -3,8 +3,6 @@ package com.telemetry.service;
 import com.telemetry.client.OllamaClient;
 import com.telemetry.config.OllamaConfig;
 import com.telemetry.dto.*;
-import com.telemetry.dto.*;
-import com.telemetry.dto.*;
 import com.telemetry.entity.AiUsageLog;
 import com.telemetry.exception.AppException;
 import com.telemetry.exception.ErrorCode;
@@ -32,7 +30,8 @@ public class ChatService {
     private final ModelLifecycleService modelLifecycleService;
 
     public ChatConfigResponse getConfig() {
-        return new ChatConfigResponse(ollamaClient.listModels(), props.defaultModel(), props.thinkDefault());
+        String defaultModel = props.isModelExcluded(props.defaultModel()) ? null : props.defaultModel();
+        return new ChatConfigResponse(ollamaClient.listModels(), defaultModel, props.thinkDefault());
     }
 
     /** Kiểm tra dữ liệu trước, sau đó truyền dữ liệu trên một luồng ảo. */

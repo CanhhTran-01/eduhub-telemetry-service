@@ -1,10 +1,11 @@
 package com.telemetry.client;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.telemetry.config.OllamaConfig;
 import com.telemetry.dto.ChatMetrics;
 import com.telemetry.exception.AppException;
 import com.telemetry.exception.ErrorCode;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,6 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 public class OllamaClient {
     private final RestClient ollamaRestClient;
     private final JsonMapper jsonMapper;
+    private final OllamaConfig.OllamaProperties props;
 
     public interface StreamListener {
         void onThinking(String text);
@@ -75,6 +77,7 @@ public class OllamaClient {
                 return tags.models().stream()
                         .map(ModelInfo::name)
                         .filter(name -> name != null && !name.isBlank())
+                        .filter(name -> !props.isModelExcluded(name))
                         .distinct()
                         .toList();
             });

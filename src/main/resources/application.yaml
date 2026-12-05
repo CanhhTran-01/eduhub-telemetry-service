@@ -36,5 +36,6 @@ ollama:
   base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
   default-model: ${OLLAMA_DEFAULT_MODEL:qwen3:8b}
   think-default: ${OLLAMA_THINK_DEFAULT:false}   # Giá trị dùng khi yêu cầu không có trường "think".
+  excluded-models: "${OLLAMA_EXCLUDED_MODELS:bge-m3,embeddinggemma:300m}" # không hiển thị model embedding ở ô chat
   timeout-seconds: 600        # tối đa 10 phút cho một lần AI phản hồi
   sse-timeout-seconds: 900   # tối đa 15 phút tồn tại của một luồng SSE.
